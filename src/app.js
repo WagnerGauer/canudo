@@ -2723,7 +2723,7 @@ async function renderSettings() {
       <p style="word-break:break-all">Pasta de dados: <b>${esc(DATA_DIR)}</b></p>
       <div class="btn-row">
         <button class="btn" id="sOpen">📂 Abrir pasta de dados</button>
-        <button class="btn primary" id="sFlash">💾 Criar pendrive para outro computador…</button>
+        <button class="btn primary" id="sFlash">💾 Criar ou atualizar pendrive…</button>
         <button class="btn" id="sBackup" title="Copia só a lista, as músicas e as fotos (sem o programa)">Copiar só os dados (backup)…</button>
         <button class="btn" id="sCheck">🔎 Verificar se está tudo pronto</button>
         <button class="btn" id="sWizard">🧭 Assistente: conferir som, telão e lista</button>
@@ -3223,6 +3223,12 @@ function bringFromDrive(target) {
   if (!fs.existsSync(jf)) return Promise.resolve(true);
   let flash;
   try { flash = JSON.parse(fs.readFileSync(jf, 'utf8')); } catch { return Promise.resolve(true); }
+  // O pendrive foi atualizado por ESTE computador e ninguém mexeu na lista dele depois?
+  // Então não tem nada lá que falte aqui (e alunos removidos aqui não devem "voltar").
+  try {
+    const rec = JSON.parse(fs.readFileSync(path.join(target, 'dados', 'sincronia.json'), 'utf8'));
+    if (rec.computador === os.hostname() && rec.fingerprint === mergeLib.fingerprint(flash)) return Promise.resolve(true);
+  } catch {}
   const fSchool = (flash.settings && flash.settings.schoolId) || (flash.event && flash.event.subtitle ? 'nome:' + plainName(flash.event.subtitle) : null);
   if (fSchool && D.settings.schoolId && fSchool !== D.settings.schoolId) {
     return new Promise((resolve) => {
@@ -3313,11 +3319,16 @@ async function makeFlash(parentOverride) {
       <p>Use um pendrive maior (2 GB ou mais) ou apague outras coisas dele.</p><div class="btn-row"><button class="btn primary" data-close>OK</button></div>`);
     return;
   }
-  modal(`<h3>💾 Criar pendrive</h3>
-    <p>Vai copiar o programa, a lista, as músicas e as fotos (<b>${fmtMB(info.need)}</b>) para:<br><b style="word-break:break-all">${esc(info.target)}</b></p>
-    ${info.exists ? '<p style="color:var(--orange)">⚠ Já existe uma cópia nesse pendrive' + (info.existingDir && info.existingDir !== info.target ? ' (de uma versão antiga do programa)' : '') + '. Ela será <b>substituída</b> pela deste computador (que já inclui o que foi trazido do pendrive).</p>' : ''}
+  const upd = info.changed; // a cópia do pendrive já existe: só o que mudou vai ser copiado
+  modal(`<h3>💾 ${upd ? 'Atualizar pendrive' : 'Criar pendrive'}</h3>
+    ${upd
+      ? `<p>Esse pendrive já tem o programa. Vai copiar <b>só o que mudou</b>: a lista${upd.files ? ` e ${upd.files} arquivo(s) novo(s) ou trocado(s) (<b>${fmtMB(upd.bytes)}</b>)` : ' (nenhuma música nova)'}.<br>
+        <span style="color:var(--muted)">Destino: ${esc(info.target)}</span></p>
+        <p style="color:var(--muted)">O pendrive fica igual a este computador (inclusive alunos removidos, quem não vai e a ordem).</p>`
+      : `<p>Vai copiar o programa, a lista, as músicas e as fotos (<b>${fmtMB(info.need)}</b>) para:<br><b style="word-break:break-all">${esc(info.target)}</b></p>`}
+    ${info.exists && !upd ? '<p style="color:var(--orange)">⚠ Já existe uma cópia nesse pendrive' + (info.existingDir && info.existingDir !== info.target ? ' (de uma versão antiga do programa)' : '') + '. Ela será <b>substituída</b> pela deste computador (que já inclui o que foi trazido do pendrive).</p>' : ''}
     <p style="color:var(--muted)">No outro computador: abra o pendrive e dê dois cliques em <b>▶ COMECE AQUI</b>.</p>
-    <div class="btn-row"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="mFlashOk">Criar pendrive</button></div>`);
+    <div class="btn-row"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="mFlashOk">${upd ? 'Atualizar pendrive' : 'Criar pendrive'}</button></div>`);
   $('#mFlashOk').addEventListener('click', async () => {
     saveNow();
     modal(`<h3>Copiando para o pendrive…</h3><p>Não tire o pendrive.</p>
@@ -3335,11 +3346,14 @@ async function makeFlash(parentOverride) {
       modal(`<h3>Não foi possível criar o pendrive</h3><p class="err-txt">${esc(r.error)}</p><div class="btn-row"><button class="btn primary" data-close>OK</button></div>`);
       return;
     }
-    modal(`<h3>✅ Pendrive pronto!</h3>
-      <p>${r.files} arquivos copiados e conferidos.</p>
+    modal(`<h3>✅ Pendrive ${r.incremental ? 'atualizado' : 'pronto'}!</h3>
+      <p>${r.incremental
+        ? `Lista atualizada${r.copied ? ` · ${r.copied} arquivo(s) copiado(s)` : ' · nenhuma música nova'}${r.removed ? ` · ${r.removed} arquivo(s) que não são mais usados foram tirados` : ''}.`
+        : `${r.files} arquivos copiados e conferidos.`}</p>
       <p><b>No outro computador:</b></p>
       <ol style="line-height:1.7;margin-top:0"><li>Conecte o pendrive e abra-o.</li><li>Dê dois cliques em <b>▶ COMECE AQUI</b>.</li>
-        <li>Clique em <b>“Copiar para este computador e abrir”</b>.</li></ol>
+        <li>Se o programa ainda não estiver lá: <b>“Copiar para este computador e abrir”</b>.<br>
+          Se já estiver: <b>“🔁 Deixar igual ao computador principal”</b>.</li></ol>
       <p style="color:var(--muted)">Se você mudar algo depois (músicas, ordem), crie o pendrive de novo para levar a versão atualizada.</p>
       <div class="btn-row"><button class="btn" id="mFlashOpen">📂 Abrir o pendrive</button><button class="btn primary" data-close>OK</button></div>`);
     $('#mFlashOpen').addEventListener('click', () => ipcRenderer.invoke('open-path', parent));

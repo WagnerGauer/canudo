@@ -19,7 +19,7 @@ let newExe = null;
 let mergePlan = null;
 
 function show(id) {
-  for (const v of ['#vChoose', '#vMerge', '#vCopy', '#vDone']) $(v).classList.toggle('hidden', v !== id);
+  for (const v of ['#vChoose', '#vMerge', '#vSync', '#vCopy', '#vDone']) $(v).classList.toggle('hidden', v !== id);
 }
 
 async function load(dest) {
@@ -40,6 +40,7 @@ async function load(dest) {
     }
   }
   $('#btnMerge').classList.toggle('hidden', !!info.exists && !info.sameSchool);
+  $('#btnSync').classList.toggle('hidden', !!info.exists && !info.sameSchool);
   $('#introBox').classList.toggle('hidden', info.exists);
   ex.classList.toggle('hidden', !info.exists);
   $('#btnInstall').classList.toggle('hidden', info.exists);
@@ -151,6 +152,62 @@ async function applyMerge() {
   ]);
 }
 
+// --- deixar igual ao computador principal ---
+let syncPlan = null;
+function syncHtml(r) {
+  const d = r.diff;
+  const parts = [];
+  const nm = (x) => `${x.coll === 'moments' ? '🎵 ' : ''}${esc(x.name)}`;
+  const list = (title, arr, fn) => { if (arr.length) parts.push(`<div class="chg"><b>${title} (${arr.length})</b><ul class="mlist">${arr.map(fn).join('')}</ul></div>`); };
+  const song = (l) => (l ? `${esc(l.title)} (${esc(l.start)})` : '<i>sem música</i>');
+  if (r.localEdited) {
+    parts.push(`<div class="box warn" style="margin-bottom:6px">⚠ <b>A lista DESTE computador foi mudada aqui</b> depois da última atualização${r.lastSync ? ' (' + when(Date.parse(r.lastSync)) + ')' : ''}.
+      Essas mudanças vão ser trocadas pelas do pendrive. Se alguém colocou músicas neste computador, volte e use <b>“Só trazer as músicas novas”</b>.</div>`);
+  }
+  if (d.none) {
+    parts.push('<b>✅ A lista deste computador já está igual à do pendrive.</b>');
+  } else {
+    parts.push('<b style="font-size:17px">O que vai mudar neste computador:</b>');
+    list('👤 Alunos novos', d.added, (x) => `<li>${nm(x)}</li>`);
+    list('❌ Saem da lista', d.removed, (x) => `<li>${nm(x)}</li>`);
+    list('🚫 Não vão participar (serão pulados)', d.absent, (x) => `<li>${nm(x)}</li>`);
+    list('↩ Voltam a participar', d.back, (x) => `<li>${nm(x)}</li>`);
+    list('🎵 Músicas trocadas', d.songs, (x) => `<li>${nm(x)} · ${SLOT[x.slot]}: ${song(x.from)} <span class="arrow">→</span> <b style="display:inline">${song(x.to)}</b></li>`);
+    list('✏ Nomes corrigidos', d.renamed, (x) => `<li>${esc(x.from)} <span class="arrow">→</span> ${esc(x.to)}</li>`);
+    if (d.orderChanged) parts.push('<div class="chg"><b>↕ A ordem de entrada mudou</b></div>');
+    if (d.other) parts.push('<div class="chg"><b>📝 Outros detalhes</b> (observações, fotos, turmas ou título)</div>');
+  }
+  parts.push(`<div style="color:var(--muted);margin-top:12px;font-size:13px">
+    ${r.files ? `Arquivos novos para copiar: ${r.files} (${mb(r.bytes)}).` : 'Nenhuma música nova para copiar.'}
+    ${r.program ? ' O programa do pendrive é diferente: ele também será atualizado (demora um pouco mais).' : ' O programa já é o mesmo: não precisa copiar.'}<br>
+    O som e o volume deste computador ficam como estão. A lista de antes fica guardada em “dados\\backups”.</div>`);
+  return parts.join('');
+}
+
+async function reviewSync() {
+  show('#vSync');
+  $('#syncErr').textContent = '';
+  $('#syncBody').textContent = 'Comparando as listas…';
+  const r = await ipcRenderer.invoke('inst-sync-plan', info.dest);
+  if (!r.ok) { $('#syncBody').textContent = ''; $('#syncErr').textContent = r.error; return; }
+  syncPlan = r;
+  $('#syncBody').innerHTML = syncHtml(r);
+}
+
+async function applySync() {
+  startCopyView('Deixando igual ao computador principal… não tire o pendrive.');
+  const r = await ipcRenderer.invoke('inst-sync', info.dest);
+  if (!r.ok) return copyFailed(r.error, applySync);
+  newExe = r.exe;
+  finished([
+    'Pronto: a lista deste computador está igual à do computador principal.',
+    r.program ? 'O programa também foi atualizado.' : '',
+  ]);
+}
+
+$('#btnSync').addEventListener('click', reviewSync);
+$('#btnSyncGo').addEventListener('click', applySync);
+$('#btnSyncBack').addEventListener('click', () => show('#vChoose'));
 $('#btnInstall').addEventListener('click', install);
 $('#btnReplace').addEventListener('click', () => {
   const other = info && !info.sameSchool ? `\n\nATENÇÃO: a cópia deste computador é de OUTRA ESCOLA (${info.destSchool || '?'}).` : '';
@@ -169,4 +226,4 @@ $('#btnDirect').addEventListener('click', () => {
 $('#btnOpenNew').addEventListener('click', () => ipcRenderer.send('inst-launch', newExe));
 
 load();
-window.__inst = { load, install, updateProgram, reviewMerge, applyMerge, info: () => info, plan: () => mergePlan };
+window.__inst = { load, install, updateProgram, reviewMerge, applyMerge, reviewSync, applySync, info: () => info, plan: () => mergePlan, syncPlan: () => syncPlan };

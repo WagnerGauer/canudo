@@ -29,6 +29,9 @@
   .conf { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
   .conf label { display: flex; gap: 8px; align-items: flex-start; margin-top: 6px; cursor: pointer; font-size: 14px; }
   .conf .who { color: var(--muted); min-width: 140px; }
+  .chg { margin-top: 10px; }
+  .chg b { display: block; }
+  .chg .arrow { color: var(--muted); }
 </style>
 </head>
 <body>
@@ -50,8 +53,12 @@
     <div class="box warn hidden" id="existsBox"></div>
     <button class="btn primary big" id="btnInstall">⬇ Copiar para este computador e abrir</button>
     <div id="updOpts" class="hidden" style="display:flex;flex-direction:column;gap:10px">
-      <button class="btn primary opt" id="btnMerge">🎵 Trazer as músicas novas do pendrive <span class="tag">RECOMENDADO</span>
-        <small>Adiciona as músicas que este computador ainda não tem. Nada do que já está aqui é apagado. Também atualiza o programa.</small></button>
+      <button class="btn primary opt" id="btnSync">🔁 Deixar igual ao computador principal <span class="tag">RECOMENDADO</span>
+        <small>Rápido: traz a lista do pendrive inteira (alunos novos e removidos, quem não vai, ordem, músicas trocadas) e só as músicas que faltam.
+        O som e o volume deste computador ficam como estão. Antes de aplicar, mostra o que vai mudar.</small></button>
+      <button class="btn opt" id="btnMerge">🎵 Só trazer as músicas novas do pendrive
+        <small>Use se alguém também colocou músicas NESTE computador: junta as duas listas sem apagar nada daqui.
+        Não traz alunos removidos, ausências nem mudança de ordem.</small></button>
       <button class="btn opt" id="btnProgram">🔄 Atualizar só o programa
         <small>Versão nova do programa. As músicas, a lista e a ordem deste computador ficam exatamente como estão.</small></button>
       <button class="btn opt" id="btnReplace">⬇ Substituir tudo pela cópia do pendrive
@@ -73,6 +80,16 @@
       <button class="btn" id="btnMergeBack">◀ Voltar</button>
     </div>
     <div class="err" id="mergeErr"></div>
+  </div>
+
+  <!-- tela 1c: revisar "deixar igual" -->
+  <div id="vSync" class="hidden" style="display:flex;flex-direction:column;gap:14px">
+    <div class="box" id="syncBody">Comparando as listas…</div>
+    <div class="row">
+      <button class="btn primary" id="btnSyncGo" style="font-size:17px;padding:12px 20px">✔ Deixar igual e abrir</button>
+      <button class="btn" id="btnSyncBack">◀ Voltar</button>
+    </div>
+    <div class="err" id="syncErr"></div>
   </div>
 
   <!-- tela 2: copiando -->

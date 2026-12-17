@@ -121,4 +121,69 @@ function apply(local, flash, p, choices = {}) {
   return { data, songs: [...songs], photos: [...photos], counts: { added, replaced, students } };
 }
 
-module.exports = { plan, apply, label };
+// ====================================================================
+// "Deixar igual ao computador principal": a lista do pendrive substitui a deste
+// computador, mas o que é DESTE computador (saída de som, volume geral, progresso da
+// cerimônia) continua como está.
+// ====================================================================
+const LOCAL_SETTINGS = ['sinkId', 'master', 'setupHost', 'clicker', 'previewHidden'];
+
+// Impressão digital só do conteúdo (alunos, momentos, turmas, evento): muda quando alguém mexe
+// na lista, mas não quando só a cerimônia anda ou o som muda.
+function fingerprint(d) {
+  if (!d) return null;
+  const crypto = require('crypto');
+  const body = JSON.stringify({ e: d.event || null, c: d.classes || [], i: d.items || [], m: d.moments || [] });
+  return crypto.createHash('sha1').update(body).digest('hex');
+}
+
+function mirror(local, flash) {
+  const data = clone(flash);
+  if (local) {
+    data.settings = Object.assign({}, data.settings || {});
+    for (const k of LOCAL_SETTINGS) {
+      if (local.settings && k in local.settings) data.settings[k] = local.settings[k];
+      else delete data.settings[k];
+    }
+    if (local.show) data.show = clone(local.show);
+  }
+  return data;
+}
+
+/** O que muda neste computador se ele ficar igual ao pendrive (para mostrar antes de aplicar). */
+function diff(local, flash) {
+  const out = { added: [], removed: [], absent: [], back: [], songs: [], renamed: [], orderChanged: false, other: false };
+  const SL = { entrada: 'entrada', diploma: 'diploma', moment: 'moment' };
+  for (const coll of Object.keys(COLLS)) {
+    const L = (local && local[coll]) || [];
+    const F = (flash && flash[coll]) || [];
+    const matched = new Map(); // id local -> item do pendrive
+    for (const fi of F) {
+      const li = findLocal({ [coll]: L.filter((x) => !matched.has(x.id)) }, fi, coll);
+      if (!li) { out.added.push({ coll, name: fi.name }); continue; }
+      matched.set(li.id, fi);
+      if (norm(li.name) !== norm(fi.name)) out.renamed.push({ coll, from: li.name, to: fi.name });
+      if (!li.absent && fi.absent) out.absent.push({ coll, name: fi.name });
+      if (li.absent && !fi.absent) out.back.push({ coll, name: fi.name });
+      for (const slot of COLLS[coll]) {
+        const a = li.songs && li.songs[SL[slot]];
+        const b = fi.songs && fi.songs[SL[slot]];
+        const ha = has(a), hb = has(b);
+        if (!ha && !hb) continue;
+        const same = ha && hb && (a.file || '') === (b.file || '') && norm(a.songTitle) === norm(b.songTitle) && sameTiming(a, b);
+        if (!same) out.songs.push({ coll, name: fi.name, slot, from: label(a), to: label(b) });
+      }
+    }
+    for (const li of L) if (!matched.has(li.id)) out.removed.push({ coll, name: li.name });
+    // ordem: os que existem dos dois lados estão na mesma sequência?
+    const localOrder = L.filter((x) => matched.has(x.id)).map((x) => matched.get(x.id).id);
+    const flashOrder = F.filter((x) => localOrder.includes(x.id)).map((x) => x.id);
+    if (localOrder.join('|') !== flashOrder.join('|')) out.orderChanged = true;
+  }
+  const listed = out.added.length + out.removed.length + out.absent.length + out.back.length + out.songs.length + out.renamed.length;
+  out.other = !listed && !out.orderChanged && fingerprint(local) !== fingerprint(flash);
+  out.none = !listed && !out.orderChanged && !out.other;
+  return out;
+}
+
+module.exports = { plan, apply, label, fingerprint, mirror, diff, LOCAL_SETTINGS };

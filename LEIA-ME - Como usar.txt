@@ -16,24 +16,33 @@ ONDE FICAM AS COISAS
 
 LEVAR PARA OUTRO COMPUTADOR (PENDRIVE)
   1. Conecte um pendrive (2 GB ou mais).
-  2. Configurações → "Criar pendrive para outro computador" → escolha o pendrive.
+  2. Configurações → "Criar ou atualizar pendrive" → escolha o pendrive.
   3. No outro computador: abra o pendrive e dê dois cliques em "▶ COMECE AQUI".
   4. Clique em "Copiar para este computador e abrir". O programa é copiado,
      ganha um ícone na Área de Trabalho e abre sozinho.
   5. Na primeira vez num computador novo abre um ASSISTENTE de 4 passos:
      som (com som de teste), telão, lista e "quase pronto".
      Dá para abrir de novo quando quiser: botão "🧭 Conferir tudo".
-  Se mudar algo depois (músicas, ordem), crie o pendrive de novo.
+  Se mudar algo depois (músicas, alunos, ordem, quem não vai), clique de novo em
+  "Criar ou atualizar pendrive". Se o pendrive já tem o programa, é RÁPIDO: copia
+  só a lista e as músicas novas, e tira do pendrive o que não existe mais aqui.
   As mudanças ficam salvas só no computador onde foram feitas.
 
 ATUALIZAR UM COMPUTADOR QUE JÁ TEM O PROGRAMA
   Dê dois cliques em "▶ COMECE AQUI" no pendrive. O programa percebe que
   este computador já tem uma cópia e oferece:
-  • 🎵 Trazer as músicas novas do pendrive (RECOMENDADO): adiciona as
-    músicas que este computador não tem. Nada daqui é apagado; a ordem,
-    as ausências e as observações ficam como estão. Se um aluno tiver
-    músicas DIFERENTES nos dois lados, você escolhe qual fica.
-    Também atualiza o programa (dá para desmarcar).
+  • 🔁 Deixar igual ao computador principal (RECOMENDADO): RÁPIDO. Traz a
+    lista do pendrive inteira: alunos novos e removidos, quem não vai,
+    a ordem, músicas trocadas, nomes. Copia só as músicas que faltam e só
+    atualiza o programa se ele for diferente. Antes de aplicar, mostra a
+    lista do que vai mudar. O som, o volume e o andamento da cerimônia
+    DESTE computador ficam como estão. A lista de antes fica em
+    "dados\backups". Se alguém mexeu na lista deste computador depois da
+    última atualização, aparece um aviso.
+  • 🎵 Só trazer as músicas novas do pendrive: use quando alguém TAMBÉM
+    colocou músicas neste computador. Junta as duas listas sem apagar nada
+    daqui; NÃO traz alunos removidos, ausências nem mudança de ordem. Se um
+    aluno tiver músicas DIFERENTES nos dois lados, você escolhe qual fica.
   • 🔄 Atualizar só o programa: versão nova do programa; músicas, lista
     e ordem deste computador ficam exatamente como estão.
   • ⬇ Substituir tudo: este computador fica igual ao pendrive. A cópia

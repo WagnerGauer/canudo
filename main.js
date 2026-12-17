@@ -184,7 +184,10 @@ async function listTree(root, excludeTop = []) {
       if (!rel && skip.includes(e.name.toLowerCase())) continue;
       const r = rel ? path.join(rel, e.name) : e.name;
       if (e.isDirectory()) await walk(r);
-      else if (e.isFile()) out.push({ from: path.join(root, r), rel: r, size: (await ofs.promises.stat(path.join(root, r))).size });
+      else if (e.isFile()) {
+        const st = await ofs.promises.stat(path.join(root, r));
+        out.push({ from: path.join(root, r), rel: r, size: st.size, mtimeMs: st.mtimeMs });
+      }
     }
   }
   if (ofs.existsSync(root)) await walk('');
@@ -207,6 +210,27 @@ async function runCopy(jobs, send) {
     const st = await ofs.promises.stat(j.to);
     if (st.size !== j.size) throw new Error('O arquivo ' + j.rel + ' não foi copiado inteiro.');
   }
+}
+
+// Mesmo arquivo? (tamanho igual e mesma data de modificação; o pendrive (exFAT/FAT) guarda a data
+// arredondada para 2 segundos). Copiar com copyFile no Windows mantém a data, então só o que mudou é copiado.
+function sameFile(f, other) {
+  try {
+    const st = ofs.statSync(other);
+    return st.size === f.size && Math.abs(st.mtimeMs - f.mtimeMs) <= 2100;
+  } catch { return false; }
+}
+
+// Registro da última atualização ("sincronia.json" dentro de dados): de qual computador veio e
+// a impressão digital da lista naquele momento. Nunca é copiado junto com os dados.
+const SYNC_FILE = 'sincronia.json';
+const DATA_SKIP = ['backups', 'arquivos', SYNC_FILE];
+function writeSyncRecord(dataFolder, data, extra) {
+  const rec = Object.assign({ fingerprint: merge.fingerprint(data), quando: new Date().toISOString(), computador: os.hostname() }, extra || {});
+  ofs.writeFileSync(path.join(dataFolder, SYNC_FILE), JSON.stringify(rec, null, 1));
+}
+function readSyncRecord(dataFolder) {
+  try { return JSON.parse(ofs.readFileSync(path.join(dataFolder, SYNC_FILE), 'utf8')); } catch { return null; }
 }
 
 async function freeBytes(p) {
@@ -448,6 +472,68 @@ ipcMain.handle('inst-update', async (e, dest, opts) => {
   }
 });
 
+// --- "Deixar igual ao computador principal": lista + músicas novas; o programa só se for diferente ---
+async function programDiffers(dest) {
+  const prog = await listTree(programDir(), ['dados', MARKER]);
+  return prog.some((f) => !sameFile(f, path.join(dest, f.rel)));
+}
+async function dataJobsTo(dest) {
+  const src = path.join(programDir(), 'dados');
+  const files = await listTree(src, [...DATA_SKIP, 'formatura.json']);
+  return files.map((f) => Object.assign(f, { to: path.join(dest, 'dados', f.rel) })).filter((j) => !sameFile(j, j.to));
+}
+
+ipcMain.handle('inst-sync-plan', async (e, dest) => {
+  try {
+    const jf = path.join(dest, 'dados', 'formatura.json');
+    const local = ofs.existsSync(jf) ? readJson(jf) : null;
+    const flash = readJson(path.join(programDir(), 'dados', 'formatura.json'));
+    const rec = readSyncRecord(path.join(dest, 'dados'));
+    const localFp = merge.fingerprint(local);
+    const flashFp = merge.fingerprint(flash);
+    const jobs = await dataJobsTo(dest);
+    return {
+      ok: true,
+      diff: merge.diff(local, flash),
+      // a lista deste computador foi mexida depois da última atualização pelo pendrive?
+      localEdited: localFp !== flashFp ? (rec ? rec.fingerprint !== localFp : null) : false,
+      lastSync: rec && rec.quando,
+      files: jobs.length,
+      bytes: jobs.reduce((a, j) => a + j.size, 0),
+      program: await programDiffers(dest),
+    };
+  } catch (err) {
+    return { ok: false, error: 'Não foi possível comparar as listas: ' + friendlyError(err) };
+  }
+});
+
+ipcMain.handle('inst-sync', async (e, dest) => {
+  const send = (p) => { if (!e.sender.isDestroyed()) e.sender.send('copy-progress', p); };
+  try {
+    await ensureNotRunning(dest);
+    const program = await programDiffers(dest);
+    if (program) await updateProgramOnly(dest, send);
+    const dataDst = path.join(dest, 'dados');
+    await ofs.promises.mkdir(dataDst, { recursive: true });
+    await runCopy(await dataJobsTo(dest), send);
+    const jf = path.join(dataDst, 'formatura.json');
+    const local = ofs.existsSync(jf) ? readJson(jf) : null;
+    const flash = readJson(path.join(programDir(), 'dados', 'formatura.json'));
+    if (local) {
+      await ofs.promises.mkdir(path.join(dataDst, 'backups'), { recursive: true });
+      await ofs.promises.copyFile(jf, path.join(dataDst, 'backups', `antes-de-igualar-ao-pendrive ${stamp().replace(/:/g, '')}.json`));
+    }
+    const data = merge.mirror(local, flash);
+    await ofs.promises.writeFile(jf + '.tmp', JSON.stringify(data, null, 1));
+    await ofs.promises.rename(jf + '.tmp', jf);
+    writeSyncRecord(dataDst, data, { origem: 'pendrive' });
+    const exe = path.join(dest, exeName());
+    return { ok: true, exe, program, shortcuts: makeShortcuts(exe) };
+  } catch (err) {
+    return { ok: false, error: err.code === 'RUNNING' ? err.message : friendlyError(err) };
+  }
+});
+
 ipcMain.on('inst-launch', (e, exe) => {
   try { spawn(exe, [], { detached: true, stdio: 'ignore', cwd: path.dirname(exe) }).unref(); } catch {}
   setTimeout(() => app.quit(), 400);
@@ -465,23 +551,73 @@ ipcMain.handle('flash-info', async (e, parent) => {
     return { ok: false, error: 'Este programa já está rodando a partir dessa pasta. Escolha outro pendrive.' };
   }
   const prog = await listTree(programDir(), ['dados', MARKER]);
-  const data = await listTree(dataDir, ['backups', 'arquivos']);
+  const data = await listTree(dataDir, DATA_SKIP);
   const need = [...prog, ...data].reduce((a, f) => a + f.size, 0);
   // cópia que já está no pendrive: com o nome novo ou, de uma versão antiga, com o nome antigo
   const existingDir = ofs.existsSync(target) ? target
     : OLD_NAMES.map((n) => path.join(parent, n)).find((o) => ofs.existsSync(path.join(o, MARKER))) || null;
   const exists = !!existingDir;
   const existing = exists ? await folderSize(existingDir) : 0;
-  return { ok: true, target, existingDir, need, free: await freeBytes(parent), exists, existing };
+  // já existe uma cópia com o nome atual: só o que mudou vai ser copiado
+  let changed = null;
+  if (existingDir === target) {
+    const jobs = flashJobs(target, prog, data);
+    changed = { files: jobs.length, bytes: jobs.reduce((a, j) => a + j.size, 0) };
+  }
+  return { ok: true, target, existingDir, need, free: await freeBytes(parent), exists, existing, changed };
 });
+
+// o que precisa ser copiado para atualizar uma cópia que já está no pendrive
+function flashJobs(target, prog, data) {
+  const all = [
+    ...prog.map((f) => Object.assign({}, f, { to: path.join(target, f.rel) })),
+    ...data.map((f) => Object.assign({}, f, { to: path.join(target, 'dados', f.rel) })),
+  ];
+  // a lista (formatura.json) vai sempre, por último e de forma segura (ver abaixo)
+  return all.filter((j) => j.rel !== 'formatura.json' && !sameFile(j, j.to));
+}
+
+// Atualiza o pendrive copiando só o que mudou; apaga do pendrive o que não existe mais aqui.
+async function updateFlashInPlace(target, prog, data, send) {
+  const jobs = flashJobs(target, prog, data);
+  await runCopy(jobs, send);
+  // lista: grava num arquivo temporário e troca (se o pendrive sair no meio, a lista antiga continua inteira)
+  const jf = path.join(target, 'dados', 'formatura.json');
+  await ofs.promises.copyFile(path.join(dataDir, 'formatura.json'), jf + '.tmp');
+  await ofs.promises.rename(jf + '.tmp', jf);
+  // apaga do pendrive o que foi tirado deste computador (músicas trocadas, alunos removidos…)
+  const keep = new Set([
+    ...prog.map((f) => f.rel.toLowerCase()),
+    ...data.map((f) => path.join('dados', f.rel).toLowerCase()),
+    path.join('dados', 'formatura.json').toLowerCase(), path.join('dados', SYNC_FILE).toLowerCase(), MARKER.toLowerCase(),
+  ]);
+  let removed = 0;
+  for (const f of await listTree(target)) {
+    const r = f.rel.toLowerCase();
+    if (keep.has(r) || r.startsWith(path.join('dados', 'backups').toLowerCase() + path.sep)) continue;
+    try { await ofs.promises.unlink(f.from); removed++; } catch {}
+  }
+  return { copied: jobs.length, bytes: jobs.reduce((a, j) => a + j.size, 0), removed };
+}
 
 ipcMain.handle('make-flash', async (e, parent) => {
   const send = (p) => { if (!e.sender.isDestroyed()) e.sender.send('copy-progress', p); };
   const target = path.join(parent, appFolder());
   const tmp = target + ' (copiando)';
   try {
+    const localData = readJson(path.join(dataDir, 'formatura.json'));
+    if (ofs.existsSync(target)) {
+      const progL = await listTree(programDir(), ['dados', MARKER]);
+      const dataL = await listTree(dataDir, DATA_SKIP);
+      const r = await updateFlashInPlace(target, progL, dataL, send);
+      await ofs.promises.writeFile(path.join(target, MARKER),
+        'Este arquivo indica que esta é a cópia do PENDRIVE.\r\nNo outro computador, abra o pendrive e dê dois cliques em "COMECE AQUI".\r\n');
+      writeSyncRecord(path.join(target, 'dados'), localData, { origem: 'principal' });
+      await ofs.promises.writeFile(path.join(parent, '\u25B6 COMECE AQUI.cmd'), launcherCmd(appFolder(), exeName()));
+      return Object.assign({ ok: true, target, incremental: true, files: progL.length + dataL.length }, r);
+    }
     const prog = (await listTree(programDir(), ['dados', MARKER])).map((f) => Object.assign(f, { to: path.join(tmp, f.rel) }));
-    const data = (await listTree(dataDir, ['backups', 'arquivos'])).map((f) => Object.assign(f, { to: path.join(tmp, 'dados', f.rel) }));
+    const data = (await listTree(dataDir, DATA_SKIP)).map((f) => Object.assign(f, { to: path.join(tmp, 'dados', f.rel) }));
     await ofs.promises.rm(tmp, { recursive: true, force: true });
     // o pendrive pode não ter espaço para a cópia nova + a antiga: apaga a antiga do pendrive antes
     // (o original continua neste computador)
@@ -489,6 +625,7 @@ ipcMain.handle('make-flash', async (e, parent) => {
     await runCopy([...prog, ...data], send);
     await ofs.promises.writeFile(path.join(tmp, MARKER),
       'Este arquivo indica que esta é a cópia do PENDRIVE.\r\nNo outro computador, abra o pendrive e dê dois cliques em "COMECE AQUI".\r\n');
+    writeSyncRecord(path.join(tmp, 'dados'), localData, { origem: 'principal' });
     await ofs.promises.rename(tmp, target);
     for (const old of OLD_NAMES) { // cópia de uma versão antiga (com o nome antigo) neste pendrive
       const o = path.join(parent, old);
