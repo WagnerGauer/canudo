@@ -143,11 +143,14 @@ const listFiles = (d) => { const o = []; const w = (p) => { for (const e of fs.r
     killUnder(inst); killUnder(flashApp);
 
     // ---- 5. aluno sem música: músicas colocadas em OUTRO computador e levadas no pendrive ----
-    const usbJ = path.join(flashApp, 'dados', 'formatura.json');
+    // o pendrive tem uma cópia de VERSÃO ANTIGA (pasta com o nome antigo "Formatura Carlos Fries")
+    const oldApp = path.join(USB, 'Formatura Carlos Fries');
+    fs.renameSync(flashApp, oldApp);
+    const usbJ = path.join(oldApp, 'dados', 'formatura.json');
     const uj = JSON.parse(fs.readFileSync(usbJ, 'utf8'));
     const hen = uj.items.find((i) => !i.absent && !i.songs.entrada.file);
     const donor = uj.items.find((i) => i.songs.entrada.file);
-    fs.copyFileSync(path.join(flashApp, 'dados', 'musicas', donor.songs.entrada.file), path.join(flashApp, 'dados', 'musicas', 'aluno-outro-pc.m4a'));
+    fs.copyFileSync(path.join(oldApp, 'dados', 'musicas', donor.songs.entrada.file), path.join(oldApp, 'dados', 'musicas', 'aluno-outro-pc.m4a'));
     hen.songs.entrada = Object.assign({}, donor.songs.entrada, { file: 'aluno-outro-pc.m4a', songTitle: 'Do outro computador', start: 7 });
     fs.writeFileSync(usbJ, JSON.stringify(uj));
     // e este computador ganhou uma música nova que o pendrive não tem
@@ -164,7 +167,7 @@ const listFiles = (d) => { const o = []; const w = (p) => { for (const e of fs.r
     await e5.ev(`(() => { const ipc = require('electron').ipcRenderer; const o = ipc.invoke.bind(ipc); ipc.invoke = (c, ...a) => c === 'pick-folder' ? Promise.resolve(${JSON.stringify(USB)}) : o(c, ...a); closeModal(); setTab('settings'); document.getElementById('sFlash').click(); return 1; })()`);
     let asked = false;
     for (let i = 0; i < 40 && !asked; i++) { await sleep(250); asked = await e5.ev(`!!document.getElementById('bfYes')`); }
-    check('"Criar pendrive" avisa que o pendrive tem músicas deste outro computador', asked && /Do outro computador/.test(await e5.ev(`document.getElementById('modalBox').innerText`)));
+    check('"Criar pendrive" avisa que o pendrive (cópia de versão antiga) tem músicas deste outro computador', asked && /Do outro computador/.test(await e5.ev(`document.getElementById('modalBox').innerText`)));
     await e5.shot('f8-trazer-do-pendrive.png');
     await e5.ev(`document.getElementById('bfYes').click()`);
     let okBtn = false;
@@ -174,7 +177,8 @@ const listFiles = (d) => { const o = []; const w = (p) => { for (const e of fs.r
     let fin = false;
     for (let i = 0; i < 240 && !fin; i++) { await sleep(500); fin = await e5.ev(`/Pendrive pronto/.test(document.getElementById('modalBox').innerText)`); }
     check('pendrive atualizado', fin);
-    const uj2 = JSON.parse(fs.readFileSync(usbJ, 'utf8'));
+    check('cópia antiga saiu do pendrive, ficou só "Canudo"', !fs.existsSync(oldApp) && fs.existsSync(path.join(flashApp, EXE)), fs.readdirSync(USB).join(' | '));
+    const uj2 = JSON.parse(fs.readFileSync(path.join(flashApp, 'dados', 'formatura.json'), 'utf8'));
     check('pendrive novo tem as músicas do outro computador E as deste', uj2.items.find((i) => i.id === hen.id).songs.entrada.file === 'aluno-outro-pc.m4a'
       && uj2.items.find((i) => i.id === other.id).songs.diploma.file === 'nova-neste-pc.m4a'
       && fs.existsSync(path.join(flashApp, 'dados', 'musicas', 'aluno-outro-pc.m4a')) && fs.existsSync(path.join(flashApp, 'dados', 'musicas', 'nova-neste-pc.m4a')));

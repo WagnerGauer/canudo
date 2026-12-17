@@ -467,9 +467,12 @@ ipcMain.handle('flash-info', async (e, parent) => {
   const prog = await listTree(programDir(), ['dados', MARKER]);
   const data = await listTree(dataDir, ['backups', 'arquivos']);
   const need = [...prog, ...data].reduce((a, f) => a + f.size, 0);
-  const exists = ofs.existsSync(target);
-  const existing = exists ? await folderSize(target) : 0;
-  return { ok: true, target, need, free: await freeBytes(parent), exists, existing };
+  // cópia que já está no pendrive: com o nome novo ou, de uma versão antiga, com o nome antigo
+  const existingDir = ofs.existsSync(target) ? target
+    : OLD_NAMES.map((n) => path.join(parent, n)).find((o) => ofs.existsSync(path.join(o, MARKER))) || null;
+  const exists = !!existingDir;
+  const existing = exists ? await folderSize(existingDir) : 0;
+  return { ok: true, target, existingDir, need, free: await freeBytes(parent), exists, existing };
 });
 
 ipcMain.handle('make-flash', async (e, parent) => {

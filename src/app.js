@@ -3303,7 +3303,7 @@ async function makeFlash(parentOverride) {
   let info = await ipcRenderer.invoke('flash-info', parent);
   if (!info.ok) { toast(info.error, 'err'); return; }
   if (info.exists) {
-    if (!(await bringFromDrive(info.target))) return;
+    if (!(await bringFromDrive(info.existingDir || info.target))) return;
     info = await ipcRenderer.invoke('flash-info', parent);
     if (!info.ok) { toast(info.error, 'err'); return; }
   }
@@ -3315,7 +3315,7 @@ async function makeFlash(parentOverride) {
   }
   modal(`<h3>💾 Criar pendrive</h3>
     <p>Vai copiar o programa, a lista, as músicas e as fotos (<b>${fmtMB(info.need)}</b>) para:<br><b style="word-break:break-all">${esc(info.target)}</b></p>
-    ${info.exists ? '<p style="color:var(--orange)">⚠ Já existe uma cópia nesse pendrive. Ela será <b>substituída</b> pela deste computador (que já inclui o que foi trazido do pendrive).</p>' : ''}
+    ${info.exists ? '<p style="color:var(--orange)">⚠ Já existe uma cópia nesse pendrive' + (info.existingDir && info.existingDir !== info.target ? ' (de uma versão antiga do programa)' : '') + '. Ela será <b>substituída</b> pela deste computador (que já inclui o que foi trazido do pendrive).</p>' : ''}
     <p style="color:var(--muted)">No outro computador: abra o pendrive e dê dois cliques em <b>▶ COMECE AQUI</b>.</p>
     <div class="btn-row"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="mFlashOk">Criar pendrive</button></div>`);
   $('#mFlashOk').addEventListener('click', async () => {
