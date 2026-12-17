@@ -2525,6 +2525,7 @@ const ANIMS = [
   ['polaroids', '📸 Fotos espalhadas (amigos)'],
   ['presente', '🎁 Presente se abrindo (presente, entrega)'],
   ['brilhos', '✨ O ícone com brilhos'],
+  ['bandeira', '🏳 Bandeira do Brasil tremulando (Hino Nacional)'],
   ['retro', '🎞 Retrospectiva: fotos ou nomes de todos, termina em “Parabéns”'],
 ];
 const videoUrl = (f) => (f ? pathToFileURL(path.join(VIDEOS_DIR, f)).href : null);

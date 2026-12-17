@@ -143,6 +143,16 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-1.4vh); } }
   @keyframes shimmer { from { background-position: 120% 0; } to { background-position: -130% 0; } }
+  /* ---- bandeira (Hino Nacional) ---- */
+  .anthem { display: flex; flex-direction: column; align-items: center; }
+  .flag { position: relative; display: flex; height: 44vh; width: 62.86vh; opacity: 0; animation: up 1.4s ease .2s forwards;
+    filter: drop-shadow(0 2.4vh 4vh #000b); }
+  .flag i { flex: 1; height: 100%; background-image: var(--flag); background-size: 62.86vh 44vh; background-repeat: no-repeat;
+    animation: wave 3.2s ease-in-out infinite; }
+  @keyframes wave { 0%,100% { transform: translateY(-.9vh); filter: brightness(1.06); } 50% { transform: translateY(.9vh); filter: brightness(.86); } }
+  .anthem .name { font-size: 7.2vh; margin-top: 6vh; }
+  .anthem .line { margin-top: 2.6vh; }
+  .anthem .phrase { font-size: 4vh; }
 </style>
 </head>
 <body>
@@ -194,7 +204,7 @@
   function size() { W = fx.width = innerWidth; H = fx.height = innerHeight; cf.width = W; cf.height = H; }
   const bokeh = Array.from({ length: 16 }, () => ({ x: Math.random(), y: Math.random(), r: 0.04 + Math.random() * 0.1, vx: (Math.random() - .5) * 0.00006, vy: (Math.random() - .5) * 0.00005, a: 0.03 + Math.random() * 0.06, p: Math.random() * 6.28 }));
   const sparks = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), s: 0.6 + Math.random() * 1.6, v: 0.00004 + Math.random() * 0.00009, tw: Math.random() * 6.28 }));
-  let fxMode = 'sparks'; // sparks | hearts | stars
+  let fxMode = 'sparks'; // sparks | hearts | stars | calm (só a luz de fundo, sem partículas)
   function heart(c, x, y, r) {
     c.beginPath(); c.moveTo(x, y + r * 0.35);
     c.bezierCurveTo(x - r * 1.1, y - r * 0.45, x - r * 0.45, y - r * 1.25, x, y - r * 0.45);
@@ -220,7 +230,7 @@
       gr.addColorStop(0, `rgba(${r},${g},${b},${al})`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
       ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(o.x * W, o.y * H, rad, 0, 6.283); ctx.fill();
     }
-    for (const p of sparks) {
+    for (const p of fxMode === 'calm' ? [] : sparks) {
       p.y -= p.v * dt; p.tw += dt * 0.004;
       if (p.y < -0.05) { p.y = 1.05; p.x = Math.random(); }
       const al = 0.25 + 0.55 * Math.abs(Math.sin(p.tw)) * Math.min(1, (1 - p.y) * 3, p.y * 6);
@@ -303,7 +313,7 @@
   }
   function fitName() {
     const el = stage.querySelector('.name, .idle-title, .fin-2');
-    if (el && el.closest('.over-bottom, .pola-center')) { el.style.fontSize = ''; return; }
+    if (el && el.closest('.over-bottom, .pola-center, .anthem')) { el.style.fontSize = ''; return; }
     if (!el) return;
     const base = el.classList.contains('name') ? (stage.classList.contains('with-vid') ? 8 : 11) : el.classList.contains('fin-2') ? 15 : (stage.classList.contains('has-slides') ? 10 : 12);
     let sz = base;
@@ -332,9 +342,27 @@
     <g class="lid"><rect x="8" y="32" width="84" height="15" rx="3" fill="var(--accent)"/><rect x="45" y="32" width="10" height="15" fill="#fff" opacity=".9"/>
     <path d="M50 32 C38 14 22 18 30 28 C34 32 44 32 50 32 C56 32 66 32 70 28 C78 18 62 14 50 32Z" fill="#fff" opacity=".95"/></g></svg>`;
 
+  // Bandeira do Brasil (proporção oficial 20 x 14 módulos; desenhada em 200 x 140)
+  const BR_STARS = [[124,79],[117,86],[124,92],[110,92],[117,99],[120,94],[86,84],[92,90],[80,90],[86,96],[98,95],[70,93],[64,86],
+    [134,84],[140,90],[130,100],[100,104],[94,110],[106,110],[100,116],[78,102],[72,108],[124,106],[130,112],[86,114],[112,118],[100,124]];
+  const BR_FLAG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140"><defs><clipPath id="c"><circle cx="100" cy="70" r="35"/></clipPath>
+    <path id="b" d="M 62 78.26 A 83.7 83.7 0 0 1 136 97.8"/></defs>
+    <rect width="200" height="140" fill="#009c3b"/><path d="M17 70 L100 17 L183 70 L100 123Z" fill="#ffdf00"/>
+    <circle cx="100" cy="70" r="35" fill="#002776"/>
+    <g clip-path="url(#c)">
+    <circle cx="80" cy="160" r="85" fill="none" stroke="#fff" stroke-width="5.5"/>
+    ${BR_STARS.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 5 === 0 ? 1.5 : 1}" fill="#fff"/>`).join('')}</g>
+    <text font-family="Arial, sans-serif" font-weight="700" font-size="3.6" fill="#009c3b" letter-spacing=".35"><textPath href="#b" startOffset="50%" text-anchor="middle">ORDEM E PROGRESSO</textPath></text></svg>`;
+  const BR_FLAG_URL = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(BR_FLAG);
+  function flagHtml() {
+    const N = 36;
+    return `<div class="flag" style="--flag:url('${BR_FLAG_URL}')">${Array.from({ length: N }, (_, i) =>
+      `<i style="background-position:${(-i * 62.86 / N).toFixed(3)}vh 0;animation-delay:${(-i * 0.09).toFixed(2)}s"></i>`).join('')}</div>`;
+  }
+
   function renderMoment(s) {
     const look = s.video ? 'video' : (s.anim || 'brilhos');
-    fxMode = look === 'coracoes' ? 'hearts' : look === 'livros' ? 'stars' : 'sparks';
+    fxMode = look === 'coracoes' ? 'hearts' : look === 'livros' ? 'stars' : look === 'bandeira' ? 'calm' : 'sparks';
     const top = `<div class="top">${esc(s.title)}</div>`;
     if (look === 'video') {
       stage.innerHTML = `<div class="full-vid">${vidTag(s.video, 'mv' + (s.videoSync ? ' sync' : ''), s)}</div>
@@ -364,6 +392,9 @@
       stage.innerHTML = `<div class="polas">${polas}</div>${center ? `<div class="pola-center">${center}</div>` : ''}<div class="bottom">${esc(s.subtitle)}</div>`;
     } else if (look === 'retro') {
       renderRetro(s);
+    } else if (look === 'bandeira') {
+      // Hino: a bandeira tremulando e o nome, sem partículas nem confete
+      stage.innerHTML = `${top}<div class="anthem">${flagHtml()}<div class="name shine">${lettersHtml(s.name)}</div><div class="line"></div>${phraseHtml(s)}</div><div class="bottom">${esc(s.subtitle)}</div>`;
     } else {
       stage.innerHTML = `${top}<div class="m-icon">${esc(s.icon || '🎵')}</div>${titleHtml(s)}${phraseHtml(s)}<div class="bottom">${esc(s.subtitle)}</div>`;
     }
