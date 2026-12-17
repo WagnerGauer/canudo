@@ -107,6 +107,10 @@ ATUALIZAR UM COMPUTADOR QUE JÁ TEM O PROGRAMA
     e aperte Enter: ele vira o próximo. Depois é só apertar Espaço.
   • OPS, DESFAZER (Ctrl+Z): chamou alguém sem querer? Volta a música de
     quem estava tocando, do ponto onde parou, e o aluno volta a ser o próximo.
+    Apertou PARAR (ou Esc) sem querer, até no meio do Hino? "Ops, desfazer"
+    volta a mesma música do ponto onde parou, e o telão volta junto.
+    Depois de Parar um momento, "Repetir atual" (R) toca ESSE momento de
+    novo do começo. Para só dar uma pausa, use ⏯ Pausar (P).
   • Trocar entre Entrada e Diplomas no meio pede confirmação.
   • "Modo ensaio": cada música toca alguns segundos e passa sozinha
     para a próxima. Bom para testar tudo no dia anterior.

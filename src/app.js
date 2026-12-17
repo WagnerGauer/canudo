@@ -749,6 +749,7 @@ let autoStopped = false;
 let rehearsal = false;
 let findQuery = ''; // texto da busca na tela da cerimônia
 let momentNow = null; // id do momento (música da turma toda) que está no telão agora
+let lastStoppedMoment = null; // momento que foi parado com "Parar" (para o "Repetir atual" saber qual era)
 const undoStack = []; // fotos do estado antes de cada "chamar", para o botão "Ops, desfazer"
 
 const curSlot = () => { const it = byId(selId); return it ? it.songs[editSlot] : null; };
@@ -1950,6 +1951,7 @@ function snapshotForUndo() {
     audio: st.active && st.source === 'show' ? { itemId: st.itemId, slot: st.slot, pos: st.pos, paused: st.paused } : null,
   });
   if (undoStack.length > 30) undoStack.shift();
+  return undoStack[undoStack.length - 1];
 }
 
 async function undoLast() {
@@ -1960,6 +1962,7 @@ async function undoLast() {
   const wrong = momentNow ? byId(momentNow) : byId(s.nowId);
   const wrongWasMoment = !!momentNow;
   momentNow = snap.momentNow || null;
+  lastStoppedMoment = null;
   s.nowId = snap.nowId;
   s.nextId = snap.nextId;
   s.played = snap.played;
@@ -1987,6 +1990,12 @@ async function undoLast() {
   renderShow();
   renderTop();
   const prev = byId(snap.momentNow || snap.nowId);
+  if (snap.stopped) {
+    // desfez um "Parar": a música volta do ponto em que parou
+    const who = snap.audio && byId(snap.audio.itemId);
+    toast(who ? `Desfeito: ${who.name} voltou de onde tinha parado.` : 'Desfeito: o telão voltou.', 'ok');
+    return;
+  }
   toast(`Desfeito: ${wrong ? wrong.name + (wrongWasMoment ? ' parou' : ' volta a ser o próximo') : 'voltamos'}${prev ? ' · ' + prev.name + ' continua' : ''}.`, 'ok');
 }
 $('#btnUndo').addEventListener('click', (e) => { e.currentTarget.blur(); undoLast(); });
@@ -1994,6 +2003,7 @@ $('#btnUndo').addEventListener('click', (e) => { e.currentTarget.blur(); undoLas
 async function playItem(it) {
   const token = ++playToken;
   momentNow = null;
+  lastStoppedMoment = null;
   const phase = D.show.phase;
   const s = SH();
   const sl = it.songs[phase];
@@ -2062,10 +2072,14 @@ function togglePause() {
   pushProjector(); // o vídeo do telão pausa junto
   renderShow();
 }
-function stopShow() {
+// byUser: veio do botão "Parar" ou do Esc. Aí dá para desfazer ("Ops, desfazer" volta a música
+// do ponto em que parou) e o "Repetir atual" lembra qual momento estava tocando.
+function stopShow(byUser) {
+  const st = Engine.state();
+  if (byUser && ((st.active && st.source === 'show') || momentNow)) snapshotForUndo().stopped = true;
+  lastStoppedMoment = momentNow || (byUser ? null : lastStoppedMoment);
   playToken++;
   momentNow = null;
-  const st = Engine.state();
   if (st.active) Engine.stop(st.source === 'show' ? D.settings.fadeOut : 0.2);
   projectorIdle = true;
   pushProjector();
@@ -2074,6 +2088,7 @@ function stopShow() {
 }
 function repeatCurrent() {
   if (momentNow && byId(momentNow)) { playMoment(byId(momentNow)); return; }
+  if (lastStoppedMoment && byId(lastStoppedMoment)) { snapshotForUndo(); playMoment(byId(lastStoppedMoment)); return; }
   const s = SH();
   const it = byId(s.nowId);
   if (!it) return;
@@ -2097,6 +2112,7 @@ function askMoment(m) {
 
 async function playMoment(m) {
   const token = ++playToken;
+  lastStoppedMoment = null;
   const sl = m.songs.moment;
   const fadeOut = D.settings.fadeOut;
   autoStopped = false;
@@ -2151,7 +2167,7 @@ $('#btnPrev').addEventListener('click', (e) => { e.currentTarget.blur(); moveNex
 $('#btnSkip').addEventListener('click', (e) => { e.currentTarget.blur(); moveNext(1); });
 $('#btnPause').addEventListener('click', (e) => { e.currentTarget.blur(); togglePause(); });
 $('#btnRepeat').addEventListener('click', (e) => { e.currentTarget.blur(); repeatCurrent(); });
-$('#btnStop').addEventListener('click', (e) => { e.currentTarget.blur(); stopShow(); });
+$('#btnStop').addEventListener('click', (e) => { e.currentTarget.blur(); stopShow(true); });
 $('#btnIdle').addEventListener('click', (e) => { e.currentTarget.blur(); projectorFinale = false; countdownEnd = null; projectorIdle = !projectorIdle; pushProjector(); renderShow(); });
 $('#btnAmbient').addEventListener('click', (e) => { e.currentTarget.blur(); askAmbient(); });
 $('#btnCountdown').addEventListener('click', (e) => { e.currentTarget.blur(); if (countdownEnd) { countdownEnd = null; pushProjector(); renderShow(); } else askCountdown(); });
@@ -3897,7 +3913,7 @@ document.addEventListener('keydown', (e) => {
     else if (k === 'Escape') {
       // com passador de slides: o botão "apresentar" manda Esc; então pede Esc duas vezes
       if (D.settings.clicker && Date.now() - (window.__lastEsc || 0) > 1500) { window.__lastEsc = Date.now(); toast('Aperte Esc de novo para parar a música.'); return; }
-      stopShow();
+      stopShow(true);
     }
   } else if (currentTab === 'prep') {
     if (k === ' ') { e.preventDefault(); if (!e.repeat) togglePreview(); }
