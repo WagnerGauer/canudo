@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Canudo</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<link rel="stylesheet" href="styles.css">
+<style>
+  body { overflow: auto; }
+  .inst { padding: 34px 40px; display: flex; flex-direction: column; gap: 18px; min-height: 100vh; box-sizing: border-box; }
+  .inst h1 { margin: 0; font-size: 26px; }
+  .inst .sub { color: var(--muted); margin-top: 4px; font-size: 15px; }
+  .inst .box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; font-size: 15px; line-height: 1.5; }
+  .inst .box.warn { border-color: var(--orange); background: #2e2414; }
+  .inst .path { font-family: Consolas, monospace; font-size: 13px; color: var(--text); word-break: break-all; }
+  .inst .big { font-size: 20px; padding: 16px 22px; font-weight: 800; width: 100%; }
+  .inst .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .inst .link { background: none; border: none; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 13px; padding: 0; align-self: center; }
+  .inst .bar { height: 16px; background: var(--panel2); border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
+  .inst .bar div { height: 100%; width: 0; background: var(--gold); transition: width .15s; }
+  .inst .done { font-size: 22px; font-weight: 800; color: var(--green); }
+  .inst .err { color: #ff8a8a; font-weight: 600; }
+  .hidden { display: none !important; }
+  .opt { white-space: normal; line-height: 1.3; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; width: 100%; padding: 14px 18px; font-size: 17px; font-weight: 800; }
+  .opt small { font-size: 13px; font-weight: 400; color: var(--muted); }
+  .opt.primary small { color: #3a2c05; }
+  .opt .tag { font-size: 11px; font-weight: 800; background: #1a1405; color: var(--gold); border-radius: 99px; padding: 2px 8px; margin-left: 8px; }
+  .mlist { margin: 6px 0 0; padding-left: 20px; line-height: 1.6; max-height: 150px; overflow: auto; }
+  .conf { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
+  .conf label { display: flex; gap: 8px; align-items: flex-start; margin-top: 6px; cursor: pointer; font-size: 14px; }
+  .conf .who { color: var(--muted); min-width: 140px; }
+</style>
+</head>
+<body>
+<div class="inst">
+  <div>
+    <h1 id="instTitle">🎓 Canudo</h1>
+    <div class="sub">Você abriu o programa pelo pendrive.</div>
+  </div>
+
+  <!-- tela 1: escolher -->
+  <div id="vChoose" class="hidden" style="display:flex;flex-direction:column;gap:16px">
+    <div class="box" id="introBox">
+      O mais seguro é <b>copiar para este computador</b>: fica mais rápido e nada para se alguém tirar o pendrive.
+      Vai criar um ícone na Área de Trabalho e abrir o programa.<br>
+      <span style="color:var(--muted)">Vai ficar em:</span> <span class="path" id="dest"></span>
+      <button class="link" id="btnPick">trocar pasta</button><br>
+      <span style="color:var(--muted)" id="sizeInfo"></span>
+    </div>
+    <div class="box warn hidden" id="existsBox"></div>
+    <button class="btn primary big" id="btnInstall">⬇ Copiar para este computador e abrir</button>
+    <div id="updOpts" class="hidden" style="display:flex;flex-direction:column;gap:10px">
+      <button class="btn primary opt" id="btnMerge">🎵 Trazer as músicas novas do pendrive <span class="tag">RECOMENDADO</span>
+        <small>Adiciona as músicas que este computador ainda não tem. Nada do que já está aqui é apagado. Também atualiza o programa.</small></button>
+      <button class="btn opt" id="btnProgram">🔄 Atualizar só o programa
+        <small>Versão nova do programa. As músicas, a lista e a ordem deste computador ficam exatamente como estão.</small></button>
+      <button class="btn opt" id="btnReplace">⬇ Substituir tudo pela cópia do pendrive
+        <small>Este computador fica igual ao pendrive. A cópia atual é guardada numa pasta “(antiga …)”.</small></button>
+    </div>
+    <div class="row">
+      <button class="btn hidden" id="btnOpenExisting">Só abrir o programa que já está neste computador</button>
+      <button class="link" id="btnDirect">Abrir direto do pendrive (não recomendado para o dia do evento)</button>
+    </div>
+    <div class="err" id="chooseErr"></div>
+  </div>
+
+  <!-- tela 1b: revisar o que vem do pendrive -->
+  <div id="vMerge" class="hidden" style="display:flex;flex-direction:column;gap:14px">
+    <div class="box" id="mergeBody">Comparando as listas…</div>
+    <label class="chk"><input type="checkbox" id="alsoProgram" checked> Atualizar também o programa para a versão do pendrive</label>
+    <div class="row">
+      <button class="btn primary" id="btnMergeGo" style="font-size:17px;padding:12px 20px">✔ Aplicar e abrir</button>
+      <button class="btn" id="btnMergeBack">◀ Voltar</button>
+    </div>
+    <div class="err" id="mergeErr"></div>
+  </div>
+
+  <!-- tela 2: copiando -->
+  <div id="vCopy" class="hidden" style="display:flex;flex-direction:column;gap:14px">
+    <div class="box">
+      <div style="font-size:18px;font-weight:700;margin-bottom:10px" id="copyTitle">Copiando… não tire o pendrive.</div>
+      <div class="bar"><div id="bar"></div></div>
+      <div style="color:var(--muted);margin-top:8px" id="copyTxt">Preparando…</div>
+    </div>
+    <div class="err" id="copyErr"></div>
+    <div class="row hidden" id="copyErrBtns">
+      <button class="btn primary" id="btnRetry">Tentar de novo</button>
+      <button class="btn" id="btnBack">Voltar</button>
+    </div>
+  </div>
+
+  <!-- tela 3: pronto -->
+  <div id="vDone" class="hidden" style="display:flex;flex-direction:column;gap:14px">
+    <div class="box">
+      <div class="done">✅ Pronto!</div>
+      <div style="margin-top:8px" id="doneTxt"></div>
+    </div>
+    <button class="btn primary big" id="btnOpenNew">▶ Abrir o programa</button>
+  </div>
+</div>
+<script src="installer.js"></script>
+<div class="credit-foot" style="position:fixed;right:14px;bottom:8px;font-size:11px;color:var(--muted);opacity:.7">Programa criado por Wagner Gauer</div>
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Formatura</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' file: data: blob:; media-src file: blob:">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="cap">🎓</span>
+    <div>
+      <div id="evTitle" class="ev-title">Formatura</div>
+      <div id="evSub" class="ev-sub"></div>
+    </div>
+  </div>
+  <nav class="tabs">
+    <button data-tab="prep" class="active">1 · Preparação</button>
+    <button data-tab="show">2 · Cerimônia</button>
+    <button data-tab="settings">⚙ Configurações</button>
+  </nav>
+  <div class="top-right">
+    <span id="readyCount" class="pill" title="Alunos com música e início marcados"></span>
+    <button id="btnProjector" class="btn">📽 Abrir telão</button>
+  </div>
+</header>
+
+<main>
+  <!-- PREPARAÇÃO -->
+  <section id="tab-prep" class="tab active">
+    <div class="prep">
+      <aside class="list-pane">
+        <div class="list-tools">
+          <input id="search" type="search" placeholder="Buscar aluno…">
+          <select id="classFilter"></select>
+        </div>
+        <div class="list-tools">
+          <select id="statusFilter">
+            <option value="">Todos</option>
+            <option value="pending">Pendentes (qualquer música)</option>
+            <option value="entrada">Falta a música de entrada</option>
+            <option value="diploma">Falta a música do diploma</option>
+            <option value="ok">Só os prontos (as duas)</option>
+          </select>
+          <button id="btnPaste" class="btn small" title="Colar vários nomes de uma vez">📋 Colar lista</button>
+          <button id="btnAdd" class="btn small">+ Adicionar</button>
+          <button id="btnSort" class="btn small" title="Ordena por turma e depois por nome">Ordenar A–Z</button>
+        </div>
+        <div class="legend">
+          <span><b>E</b> = entrada · <b>D</b> = diploma:</span>
+          <span><i class="dot st-ok"></i>pronta</span>
+          <span><i class="dot st-warn"></i>falta marcar início</span>
+          <span><i class="dot st-req"></i>pedido sem arquivo</span>
+          <span><i class="dot st-none"></i>sem música</span>
+        </div>
+        <div id="momentBox" class="moment-box">
+          <div class="moment-head" id="momentHead"><span><span class="fold">▾</span> 🎵 <b>Momentos da turma toda</b> <span class="hint">(uma música para todos)</span></span>
+            <button id="btnAddMoment" class="btn small" title="Criar outro momento">+ Novo momento</button></div>
+          <div id="momentList"></div>
+          <div class="splitter h" data-split="momH" title="Arraste para mudar a altura (duplo clique: tamanho original)"></div>
+        </div>
+        <button id="btnAmbEdit" class="amb-entry" type="button">🎶 <b>Música ambiente</b></button>
+        <ol id="prepList" class="item-list"></ol>
+        <div class="list-foot">Arraste os nomes para mudar a ordem (perto da borda a lista rola sozinha).<br>Ou use <b>⤒ Início</b>, <b>⤓ Fim</b> ou digite a posição no editor ao lado.</div>
+      </aside>
+      <div class="splitter v" data-split="prepW" title="Arraste para mudar a largura (duplo clique: tamanho original)"></div>
+      <div id="editor" class="editor"></div>
+    </div>
+  </section>
+
+  <!-- CERIMÔNIA -->
+  <section id="tab-show" class="tab">
+    <div class="show">
+      <div class="show-main">
+        <div class="lock-row unlocked-only">
+          <button id="btnLock" class="btn lock-btn">🔒 Iniciar modo cerimônia</button>
+          <button id="btnWizard" class="btn" title="Assistente: som, telão e lista">🧭 Conferir tudo</button>
+          <span class="hint">Para o dia do evento: tela cheia, esconde a preparação e trava o programa só nos controles da cerimônia.</span>
+        </div>
+        <div class="lock-banner locked-only" id="lockBanner">
+          <span class="lock-tag">🔒 MODO CERIMÔNIA</span>
+          <span class="lock-where">VOCÊ ESTÁ EM: <b id="lockPhase"></b></span>
+          <button id="btnUnlock" class="btn small">Sair do modo cerimônia</button>
+        </div>
+        <div class="phase-switch">
+          <button class="phase-btn" data-phase="entrada">🚶 Entrada dos formandos<small id="ph-entrada"></small></button>
+          <button class="phase-btn" data-phase="diploma">🎓 Entrega dos diplomas<small id="ph-diploma"></small></button>
+        </div>
+        <div class="moment-strip hidden" id="momentStrip"></div>
+        <div class="amb-bar hidden" id="ambBar"></div>
+        <div class="card now" id="nowCard">
+          <div class="op-photo hidden" id="nowPhoto"></div>
+          <div class="label"><span id="nowState">PARADO</span><span id="rehearsalTag" class="tag hidden">MODO ENSAIO</span><span id="duckTag" class="tag duck hidden">🎤 MÚSICA BAIXA PARA FALA</span></div>
+          <div id="nowName" class="big-name">—</div>
+          <div id="nowMeta" class="meta"></div>
+          <div id="nowNote" class="note hidden"></div>
+          <div class="progress"><div id="nowBar"></div></div>
+          <div class="time-row"><span id="nowTime">0:00</span><span id="nowLoop"></span></div>
+        </div>
+
+        <div class="card next">
+          <div class="op-photo small hidden" id="nextPhoto"></div>
+          <div class="label" id="nextLabel">PRÓXIMO A ENTRAR</div>
+          <div id="nextName" class="mid-name">—</div>
+          <div id="nextMeta" class="meta"></div>
+          <div id="nextNote" class="note hidden"></div>
+        </div>
+
+        <button id="btnGo" class="go">▶&nbsp; <span id="goText">CHAMAR PRÓXIMO</span><small>barra de espaço</small></button>
+
+        <div class="controls">
+          <button class="btn undo" id="btnUndo" title="Ctrl+Z · desfaz o último “chamar”">↶ Ops, desfazer</button>
+          <button class="btn" id="btnPrev" title="Seta para a esquerda">◀ Voltar um</button>
+          <button class="btn" id="btnSkip" title="Seta para a direita">Pular um ▶</button>
+          <button class="btn" id="btnPause" title="Tecla P">⏯ Pausar</button>
+          <button class="btn" id="btnRepeat" title="Tecla R">↺ Repetir atual</button>
+          <button class="btn danger" id="btnStop" title="Tecla Esc">⏹ Parar (Esc)</button>
+        </div>
+
+        <div class="controls2">
+          <label class="vol">🔊 Volume geral <input type="range" id="masterVol" min="0" max="1" step="0.01"><span id="masterVolLbl"></span></label>
+          <label class="chk unlocked-only"><input type="checkbox" id="rehearsal"> Modo ensaio (avança sozinho)</label>
+          <button class="btn small" id="btnIdle" title="Mostra só o título no telão">Telão: tela de espera</button>
+          <button class="btn small amb-btn" id="btnAmbient" title="Música ambiente (playlists para a espera, intervalo e saída)">🎶 Ambiente</button>
+          <button class="btn small" id="btnCountdown" title="Contagem regressiva no telão antes de começar">⏳ Telão: contagem</button>
+          <button class="btn small" id="btnFinale" title="Mostra “Parabéns, formandos!” com confete no telão">🎉 Telão: Parabéns!</button>
+          <button class="btn small duck-btn" id="btnDuck" title="Tecla M (ou o botão de tela preta do passador)">🎤 Abaixar para falar (M)</button>
+        </div>
+        <div class="hint">Atalhos: <b>Espaço</b> chama o próximo · <b>Ctrl+Z</b> desfaz · <b>← →</b> escolhe quem é o próximo · <b>/</b> encontrar aluno · <b>P</b> pausa · <b>R</b> repete · <b>M</b> abaixa para falar · <b>Esc</b> para com suavidade · Passador: <b>▶</b> chama · <b>◀</b> desfaz</div>
+      </div>
+
+      <div class="splitter v" data-split="showW" title="Arraste para mudar a largura (duplo clique: tamanho original)"></div>
+      <aside class="show-list-pane">
+        <div class="tv-prev" id="tvPrev">
+          <div class="tv-head"><span>📺 TELÃO AGORA</span><button class="btn small" id="tvToggle" type="button">ocultar</button></div>
+          <div class="tv-box" id="tvBox"><iframe id="tvFrame" src="projector.html?preview=1" tabindex="-1" title="Prévia do telão"></iframe></div>
+          <div class="splitter h" data-split="tvH" title="Arraste para mudar o tamanho da prévia (duplo clique: tamanho original)"></div>
+        </div>
+        <div class="show-list-head">
+          <span id="showProgress"></span>
+          <button id="btnResetShow" class="btn small unlocked-only" title="Zerar o ensaio: desmarca os chamados e volta para o primeiro aluno">↺ Zerar ensaio</button>
+        </div>
+        <input id="findStudent" class="find-box" type="search" placeholder="🔎 Encontrar aluno… (tecla /)" autocomplete="off">
+        <ol id="showList" class="item-list show-list"></ol>
+        <div class="list-foot" id="showFoot">Clique num nome para ele ser o próximo</div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- CONFIGURAÇÕES -->
+  <section id="tab-settings" class="tab">
+    <div id="settingsBody" class="settings"></div>
+  </section>
+</main>
+
+<div id="toast"></div>
+<div id="modal" class="modal hidden"><div class="modal-box" id="modalBox"></div></div>
+<script src="app.js"></script>
+</body>
+</html>

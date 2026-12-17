@@ -1,0 +1,19 @@
+{
+  "name": "canudo",
+  "productName": "Canudo",
+  "version": "1.0.0",
+  "description": "Canudo – música e telão para formaturas: a música de cada formando começa no momento certo, com telão, momentos da turma e música ambiente. Funciona sem internet no Windows.",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "package": "electron-packager . Canudo --platform=win32 --arch=x64 --out=dist --overwrite --asar --icon=build/icone.ico --ignore=^/dist --ignore=^/dados --ignore=^/test --ignore=LEIA-ME",
+    "postpackage": "node -e \"require('fs').copyFileSync('LEIA-ME - Como usar.txt','dist/Canudo-win32-x64/LEIA-ME - Como usar.txt')\""
+  },
+  "devDependencies": {
+    "@electron/packager": "^18.3.6",
+    "electron": "^33.4.11"
+  },
+  "author": "Wagner Gauer",
+  "license": "GPL-3.0-only"
+}

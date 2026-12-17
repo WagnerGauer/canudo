@@ -1,0 +1,26 @@
+# NUNCA publicar: dados reais (nomes de alunos, músicas, fotos)
+dados/
+**/dados/
+*.mp3
+*.m4a
+*.aac
+*.wav
+*.ogg
+*.opus
+*.flac
+*.mp4
+*.mov
+*.webm
+*.jpg
+*.jpeg
+!docs/**/*.jpg
+
+# gerado / instalável
+dist/
+node_modules/
+*.zip
+
+# testes e registros
+test-out/
+*.log
+.teste-escrita

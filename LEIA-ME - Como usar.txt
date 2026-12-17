@@ -1,0 +1,214 @@
+CANUDO – música e telão para formaturas
+(música de ENTRADA e música da ENTREGA DO DIPLOMA de cada formando,
+momentos da turma, música ambiente e telão)
+Usado primeiro na formatura da EEB Carlos Fries, 2026.
+=============================================
+
+COMO ABRIR
+  Dê dois cliques em "Canudo.exe" (ou no ícone "Canudo" da Área de Trabalho).
+  Não precisa instalar nem de internet. Funciona no Windows 10 e 11.
+  Se o Windows mostrar "O Windows protegeu o computador", clique em
+  "Mais informações" e depois em "Executar assim mesmo".
+
+ONDE FICAM AS COISAS
+  Tudo fica na pasta "dados", ao lado do programa (lista, músicas, fotos).
+  O programa salva sozinho a cada mudança e guarda cópias em "dados\backups".
+
+LEVAR PARA OUTRO COMPUTADOR (PENDRIVE)
+  1. Conecte um pendrive (2 GB ou mais).
+  2. Configurações → "Criar pendrive para outro computador" → escolha o pendrive.
+  3. No outro computador: abra o pendrive e dê dois cliques em "▶ COMECE AQUI".
+  4. Clique em "Copiar para este computador e abrir". O programa é copiado,
+     ganha um ícone na Área de Trabalho e abre sozinho.
+  5. Na primeira vez num computador novo abre um ASSISTENTE de 4 passos:
+     som (com som de teste), telão, lista e "quase pronto".
+     Dá para abrir de novo quando quiser: botão "🧭 Conferir tudo".
+  Se mudar algo depois (músicas, ordem), crie o pendrive de novo.
+  As mudanças ficam salvas só no computador onde foram feitas.
+
+ATUALIZAR UM COMPUTADOR QUE JÁ TEM O PROGRAMA
+  Dê dois cliques em "▶ COMECE AQUI" no pendrive. O programa percebe que
+  este computador já tem uma cópia e oferece:
+  • 🎵 Trazer as músicas novas do pendrive (RECOMENDADO): adiciona as
+    músicas que este computador não tem. Nada daqui é apagado; a ordem,
+    as ausências e as observações ficam como estão. Se um aluno tiver
+    músicas DIFERENTES nos dois lados, você escolhe qual fica.
+    Também atualiza o programa (dá para desmarcar).
+  • 🔄 Atualizar só o programa: versão nova do programa; músicas, lista
+    e ordem deste computador ficam exatamente como estão.
+  • ⬇ Substituir tudo: este computador fica igual ao pendrive. A cópia
+    de antes é guardada numa pasta "(antiga …)".
+  Feche o programa da formatura (e o telão) antes de atualizar.
+  Versões antigas do programa tinham outro nome: o COMECE AQUI encontra essas cópias
+  e atualiza normalmente; o ícone antigo é trocado pelo ícone "Canudo".
+
+-------------------------------------------------------------
+1) PREPARAÇÃO (antes da formatura)
+-------------------------------------------------------------
+  • Os 48 alunos das três turmas de 3ª série já estão na lista.
+  • Cada aluno tem DUAS músicas. No topo do editor escolha:
+      🚶 Música de entrada   (tecla E)
+      🎓 Música do diploma   (tecla D)
+  • Clique num aluno e ARRASTE o arquivo da música (MP3) para a área indicada.
+  • Se a música do diploma for a mesma da entrada, use o botão
+    "Usar a mesma música da entrada" e marque outro início, se quiser.
+  • Aperte ESPAÇO para tocar. Quando chegar no momento que o aluno quer,
+    aperte a tecla I (ou o botão "Marcar aqui"). Esse é o INÍCIO.
+  • Use −0,1 / +0,1 para ajustar fino. Cada ajuste já toca de novo.
+  • LUPA: abaixo da onda há uma segunda onda que mostra só alguns
+    segundos (5s, 10s ou 20s) bem de perto. ARRASTE a linha verde
+    (INÍCIO) com o mouse até o ponto exato; ao soltar, toca de novo
+    a partir dali. A linha vermelha (FIM) também pode ser arrastada,
+    nas duas ondas.
+  • Setas ← → andam o cursor 0,1 s (com Shift, 1 s), mesmo tocando.
+  • Opcional: marque o FIM (tecla F). Ao chegar no fim, a música volta
+    para o início marcado. Sem fim marcado, ela vai até o fim da música
+    e depois volta para o início marcado.
+  • "Ouvir como na cerimônia" (tecla C) toca exatamente como vai ser no dia.
+  • Setas ↑ ↓ passam para o aluno anterior/seguinte.
+  • Arraste os nomes na lista para mudar a ordem de entrada.
+  • Bolinha verde = pronto. Amarela = falta marcar o início.
+    Laranja = música pedida sem arquivo. Vermelha = sem música.
+    Na lista, cada aluno tem duas bolinhas: E (entrada) e D (diploma).
+
+  Em Configurações você encontra:
+  • Fichas em PDF para os alunos escreverem a música e o minuto de início.
+  • Roteiro em PDF com a ordem de entrada para o cerimonial.
+  • "Verificar se está tudo pronto" mostra quem ainda falta.
+  • Nome das turmas, título do telão e logo da escola.
+
+-------------------------------------------------------------
+2) CERIMÔNIA (no dia)
+-------------------------------------------------------------
+  • Ligue o projetor como "Estender" (tecla Windows + P → Estender).
+  • Clique em "Abrir telão": o nome do aluno aparece em tela cheia no projetor.
+  • Vá para a aba "2 · Cerimônia".
+  • No topo escolha o momento:
+      🚶 Entrada dos formandos  (botão verde)
+      🎓 Entrega dos diplomas   (botão roxo)
+    Cada momento tem sua própria lista de quem já foi chamado.
+    Dá para trocar entre os dois a qualquer hora sem perder nada.
+  • BARRA DE ESPAÇO (ou o botão amarelo) = chama o próximo aluno.
+    A música atual desce suavemente e a do próximo começa no momento marcado.
+  • ← → escolhem quem é o próximo (se a ordem mudar na hora).
+  • P pausa/continua · R repete o atual · ESC para a música com suavidade.
+  • Aluno faltou? Clique em "faltou" ao lado do nome e ele é pulado.
+  • Clique num nome da lista para ele ser o próximo.
+  • ENCONTRAR ALUNO: tecla / (ou clique na busca), digite parte do nome
+    e aperte Enter: ele vira o próximo. Depois é só apertar Espaço.
+  • OPS, DESFAZER (Ctrl+Z): chamou alguém sem querer? Volta a música de
+    quem estava tocando, do ponto onde parou, e o aluno volta a ser o próximo.
+  • Trocar entre Entrada e Diplomas no meio pede confirmação.
+  • "Modo ensaio": cada música toca alguns segundos e passa sozinha
+    para a próxima. Bom para testar tudo no dia anterior.
+    Depois do ensaio, o programa avisa que a parte "já tem chamados" e
+    oferece "Recomeçar do zero".
+
+  🔒 MODO CERIMÔNIA (recomendado no dia)
+  • Botão "Iniciar modo cerimônia" no topo da tela da Cerimônia.
+  • Tela cheia, só os controles da cerimônia. A preparação e as
+    configurações ficam escondidas, e o modo ensaio é desligado.
+  • Faixa no topo mostra "VOCÊ ESTÁ EM: ENTRADA" (verde) ou DIPLOMAS (roxo).
+  • Se o programa fechar, ele reabre direto no modo cerimônia.
+  • Para sair: botão "Sair do modo cerimônia" na faixa do topo (pede
+    confirmação). ESC NÃO sai: ESC só para a música.
+
+-------------------------------------------------------------
+3) NO ANO QUE VEM (NOVA FORMATURA)
+-------------------------------------------------------------
+  • Configurações → "🎓 Começar nova formatura (novo ano)".
+    - Guarda a formatura deste ano: lista, músicas, início de cada uma e
+      um RESUMO EM PDF com todos os alunos e músicas.
+    - Dá para guardar sem os arquivos de música (economiza espaço;
+      a lista e o PDF ficam).
+    - O programa fica com a lista vazia, com o título do novo ano.
+      Som, logo, telão e nomes das turmas continuam.
+  • Para colocar a nova turma: Preparação → "📋 Colar lista".
+    Copie os nomes (do Professor Online, planilha ou documento) e cole.
+    Números, matrículas, cabeçalhos e nomes repetidos são ignorados.
+    Dá para criar uma turma nova ali mesmo.
+  • Formaturas anteriores ficam em Configurações, com os botões
+    📄 Resumo, 📂 Pasta e ↩ Reabrir (a atual é guardada antes; nada se perde).
+  • Os anos guardados NÃO vão para o pendrive (não são necessários no dia).
+
+DICAS
+  • Teste no mesmo computador e na mesma caixa de som do dia.
+  • Deixe o notebook ligado na tomada.
+  • Ative o "Não perturbe" do Windows para nenhum aviso tocar nas caixas.
+  • Tenha DOIS pendrives prontos (Configurações → "Criar pendrive").
+
+MOMENTOS DA TURMA TODA (pais, professores, amigos, presente...)
+- Na Preparação, em "Momentos da turma toda": clique no momento, coloque a música e marque o início (igual aos alunos).
+- "+ Novo momento" cria outro (ex.: Homenagem às mães). Desmarque "Vai ter este momento" para escondê-lo na cerimônia.
+- Na Cerimônia, os momentos aparecem como botões dourados acima do aluno atual. Clique e confirme em "TOCAR AGORA".
+- Depois do momento, a barra de espaço continua chamando os alunos de onde parou. "Ops, desfazer" (Ctrl+Z) também vale.
+- A ordem dos momentos muda arrastando (⋮⋮), com ▲ ▼ no editor do momento ou Alt+↑ / Alt+↓.
+
+COMO OS MOMENTOS APARECEM NO TELÃO
+- Cada momento tem uma animação própria (coração para os pais, livro para os professores, fotos para os
+  amigos, presente...). O nome do momento NÃO aparece escrito, a não ser que você marque essa opção.
+- Dá para escrever uma frase curta (ex.: "Obrigado por tudo") e escolher outra animação no editor do momento.
+- Também dá para usar um VÍDEO próprio em cada momento, com o som do vídeo ou com a música do momento.
+- "Retrospectiva da turma" (vem desligada): mostra as fotos de todos, ou os nomes rolando como créditos de
+  filme, e termina com "Parabéns, Formandos!" e confete.
+
+FOTOS E VÍDEOS DOS FORMANDOS (opcional)
+- No editor do aluno dá para colocar foto, vídeo curto e uma frase que aparece embaixo do nome.
+- "📁 Importar pelo nome do arquivo": coloque as fotos com o nome dos alunos (ex.: "Ana Julia.jpg") e o
+  programa encontra cada um sozinho. Ele mostra quem achou antes de aplicar.
+- Quem opera vê a foto de quem está tocando e de quem é o próximo.
+- Configurações → Telão → "Fotos e vídeos dos formandos": escolha "No telão e para quem opera",
+  "Só para quem opera" (o telão mostra só o nome; útil para conferir o rosto de quem entra) ou "Não usar fotos".
+- Um aluno cuja família não autorizou a imagem: no editor dele, marque "Não mostrar a foto/vídeo deste aluno
+  no telão". Quem opera continua vendo a foto; ele também fica fora das fotos dos momentos.
+
+TELÃO MAIS BONITO
+- Configurações → Telão: escolha um tema de cores (ou as cores da escola), fotos para a tela de espera e se
+  o crédito aparece.
+- Na Cerimônia, "TELÃO AGORA" mostra uma prévia pequena do que está no telão.
+
+NA CERIMÔNIA: EXTRAS
+- "⏳ Telão: contagem": contagem regressiva no telão antes de começar (você escolhe os minutos e o texto).
+- "🎉 Telão: Parabéns!": tela final com confete.
+- "Abaixar para falar" (tecla M): abaixa a música enquanto alguém fala. Aperte de novo para voltar.
+- Passador de slides: ▶ chama o próximo, ◀ desfaz. Ligue em Configurações → Passador de slides.
+- Pausar (P) congela a música; o mesmo botão vira "▶ Continuar". Parar (Esc) termina a música;
+  depois, "Chamar próximo" chama o próximo aluno e "Repetir atual" (R) toca o mesmo de novo.
+
+ZERAR O ENSAIO
+- O programa lembra quem já foi chamado, mesmo se fechar (para não se perder no meio da cerimônia).
+- Depois de um ensaio, use "↺ Zerar ensaio" (ao lado de "Entraram X de 34") → "Zerar tudo": volta as duas
+  partes para o primeiro aluno. "Só esta parte" zera só a parte que está na tela.
+- Ao iniciar o modo cerimônia com chamados salvos, o programa pergunta: "🆕 Começar do zero" (cerimônia de
+  verdade) ou "▶ Continuar de onde parou" (se o programa fechou no meio).
+
+MÚSICA AMBIENTE (ESPERA, INTERVALO, SAÍDA)
+- Preparação → "🎶 Música ambiente": já vêm 3 playlists (Chegada dos convidados, Intervalo,
+  Saída e fotos). "+ Colocar músicas…" ou arraste os arquivos para a janela. Dá para criar mais.
+- O programa mede o volume de cada música para ficarem parecidas.
+- Ordem aleatória sem repetir, e "Recomeçar quando acabar" (se desligado, mostra até que horas toca).
+- Na Cerimônia: "🎶 Ambiente" → escolha a playlist. Toca mais baixo que as músicas da cerimônia
+  (volume próprio, na barra roxa), com transição suave entre as músicas. ⏭ pula, ⏹ para.
+- Quando você chama um formando ou um momento, o ambiente sai sozinho. Depois, "▶ Voltar ao
+  ambiente" continua da mesma música, de onde parou.
+- Se a contagem regressiva estiver ligada, o ambiente para sozinho quando ela chega a zero.
+- "Abaixar para falar" (M) também abaixa o ambiente.
+
+OUTRA ESCOLA QUER USAR?
+- Configurações → "🏫 Criar pendrive para outra escola": faz uma cópia limpa, sem alunos nem músicas.
+  Na primeira vez que abrir, o programa pergunta o nome da escola, o título e as cores.
+
+TAMANHOS DA TELA
+- As linhas entre as partes da tela podem ser arrastadas: lista de alunos × editor, controles × lista da
+  cerimônia, altura dos momentos e tamanho da prévia do telão. Duplo clique numa linha volta ao original.
+- Clique em "▾ Momentos da turma toda" para dobrar a caixa dos momentos.
+- Ctrl + e Ctrl − (ou Ctrl + rodinha do mouse) aumentam ou diminuem tudo; Ctrl 0 volta ao normal.
+  Também em Configurações → "Tela e tamanhos", com o botão "Voltar tamanhos ao original".
+- Cada computador lembra os seus tamanhos. No modo cerimônia, as linhas ficam travadas.
+
+LICENÇA
+  Canudo é software livre, sob a licença GPL-3.0, com um termo adicional: o crédito
+  "Programa criado por Wagner Gauer" deve continuar visível na seção "Sobre" e no rodapé
+  dos documentos impressos. Veja o arquivo LICENSE.
+
+Criado por Wagner Gauer, 2026.
