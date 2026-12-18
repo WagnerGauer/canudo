@@ -183,8 +183,9 @@ TELÃO MAIS BONITO
 NA CERIMÔNIA: EXTRAS
 - "⏳ Telão: contagem": contagem regressiva no telão antes de começar (você escolhe os minutos e o texto).
 - "🎉 Telão: Parabéns!": tela final com confete.
-- "📜 Telão: Formandos": mostra no telão os nomes de todos os formandos de uma vez, uma coluna por turma,
-  em ordem alfabética (sem música; se quiser, ligue a "🎶 Ambiente"). Clique de novo para voltar à tela de espera.
+- "📜 Telão: Formandos": os nomes de todos os formandos sobem no telão sem parar (recomeça sozinho),
+  separados por turma e em ordem alfabética. Sem música; se quiser, ligue a "🎶 Ambiente".
+  Clique de novo para voltar à tela de espera.
   Quem está marcado "não vai participar" não aparece; para incluir, marque a opção em Configurações → Telão.
 - "Abaixar para falar" (tecla M): abaixa a música enquanto alguém fala. Aperte de novo para voltar.
 - Passador de slides: ▶ chama o próximo, ◀ desfaz. Ligue em Configurações → Passador de slides.

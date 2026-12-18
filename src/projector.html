@@ -59,16 +59,17 @@
   .stage.has-slides .idle-title { font-size: 10vh; }
 
   /* ---- final ---- */
-  /* Tela "Formandos": uma coluna por turma */
-  .roster { position: absolute; inset: 5vh 4vw 6vh; display: flex; flex-direction: column; align-items: center; }
-  .roster-head { font-size: 2.4em; font-weight: 800; letter-spacing: .02em; opacity: 0; animation: up 1s ease .1s forwards; }
-  .roster-sub { font-size: .95em; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); margin-top: .3em; opacity: 0; animation: up 1s ease .4s forwards; }
-  .roster-line { width: 18vw; height: 2px; margin: .9em 0 1.1em; background: linear-gradient(90deg, transparent, var(--accent), transparent); opacity: 0; animation: up 1s ease .6s forwards; }
-  .roster-cols { display: flex; justify-content: center; gap: 4vw; width: 100%; }
-  .roster-col { flex: 1 1 0; text-align: center; min-width: 0; }
-  .roster-names { column-gap: 2.2vw; }
-  .roster-col h4 { margin: 0 0 .7em; font-size: .78em; letter-spacing: .24em; text-transform: uppercase; color: var(--accent); font-weight: 600; opacity: 0; animation: up .8s ease forwards; }
-  .roster-names div { break-inside: avoid; font-size: 1em; line-height: 1.42; font-weight: 600; white-space: nowrap; opacity: 0; animation: up .7s ease forwards; }
+  /* Tela "Formandos": nomes subindo sem parar, separados por turma */
+  .roster-top { position: absolute; top: 5vh; left: 0; right: 0; text-align: center; }
+  .roster-head { font-size: 8vh; font-weight: 800; letter-spacing: .02em; line-height: 1.1; opacity: 0; animation: up 1s ease .1s forwards; }
+  .roster-sub { font-size: 2.6vh; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); margin-top: 1vh; opacity: 0; animation: up 1s ease .4s forwards; }
+  .roster-line { width: 18vw; height: 2px; margin: 2.2vh auto 0; background: linear-gradient(90deg, transparent, var(--accent), transparent); opacity: 0; animation: up 1s ease .6s forwards; }
+  .roster-mask { position: absolute; inset: 25vh 0 3vh; overflow: hidden; -webkit-mask: linear-gradient(180deg, transparent, #000 14%, #000 86%, transparent); mask: linear-gradient(180deg, transparent, #000 14%, #000 86%, transparent); }
+  .roster-track { position: absolute; left: 0; right: 0; top: 0; will-change: transform; }
+  .roster-copy { text-align: center; padding: 6vh 4vw 14vh; }
+  .roster-copy h4 { margin: 7vh 0 2vh; font-size: 3.4vh; letter-spacing: .3em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+  .roster-copy h4:first-child { margin-top: 0; }
+  .roster-copy div { font-size: 5vh; line-height: 1.5; font-weight: 600; }
   .fin-1 { font-size: 7vh; letter-spacing: .3em; text-transform: uppercase; color: var(--accent); opacity: 0; animation: up 1s ease .1s forwards; }
   .fin-2 { font-size: 15vh; font-weight: 900; line-height: 1; margin: 2vh 0; opacity: 0; animation: popIn 1.1s cubic-bezier(.2,.9,.3,1.25) .45s forwards;
     background: linear-gradient(100deg, #fff 20%, var(--accent2) 40%, var(--accent) 50%, #fff 65%); background-size: 250% 100%;
@@ -287,7 +288,7 @@
       cctx.fillRect(-p.w * k / 2, -p.h * k / 2, p.w * k, p.h * k * Math.abs(Math.cos(p.rot * 2)) + 1); cctx.restore();
     }
   }
-  addEventListener('resize', () => { size(); fitName(); fitRoster(); });
+  addEventListener('resize', () => { size(); fitName(); startRosterScroll(); });
   size();
   requestAnimationFrame(frame);
 
@@ -457,54 +458,28 @@
     fitName();
   }
 
-  // Tela "Formandos": todos os nomes de uma vez, uma coluna por turma; os nomes surgem um a um e ficam parados.
+  // Tela "Formandos": os nomes sobem sem parar, separados por turma, até alguém trocar a tela.
+  // Duas cópias da lista em sequência: quando a primeira sai por cima, a segunda está no mesmo lugar e o laço recomeça sem emenda.
   function renderRoster(s) {
     fxMode = 'calm';
-    const groups = s.roster || [];
-    const total = groups.reduce((n, g) => n + g.names.length, 0);
-    const step = Math.min(0.12, 5 / Math.max(1, total)); // todos visíveis em ~5 s
-    let k = 0;
-    const cols = groups.map((g) => {
-      const head = g.cls ? `<h4 style="animation-delay:${(0.8 + k * step).toFixed(2)}s">${esc(g.cls)}</h4>` : '';
-      return `<div class="roster-col" data-n="${g.names.length}">${head}<div class="roster-names">${g.names.map((n) => `<div style="animation-delay:${(1 + (k++) * step).toFixed(2)}s">${esc(n)}</div>`).join('')}</div></div>`;
-    }).join('');
-    stage.innerHTML = `<div class="roster" id="roster">
-      <div class="roster-head">${esc(s.rosterTitle || 'Formandos')}</div>
-      <div class="roster-sub">${esc([s.title, s.subtitle].filter(Boolean).join(' · '))}</div>
-      <div class="roster-line"></div>
-      <div class="roster-cols">${cols}</div></div>`;
-    fitRoster();
+    const block = (s.roster || []).map((g) => `${g.cls ? `<h4>${esc(g.cls)}</h4>` : ''}${g.names.map((n) => `<div>${esc(n)}</div>`).join('')}`).join('');
+    stage.innerHTML = `
+      <div class="roster-top">
+        <div class="roster-head">${esc(s.rosterTitle || 'Formandos')}</div>
+        <div class="roster-sub">${esc([s.title, s.subtitle].filter(Boolean).join(' · '))}</div>
+        <div class="roster-line"></div>
+      </div>
+      <div class="roster-mask"><div class="roster-track" id="rosterTrack"><div class="roster-copy">${block}</div><div class="roster-copy" aria-hidden="true">${block}</div></div></div>`;
+    startRosterScroll();
   }
 
-  // maior letra possível em que todos os nomes cabem (sem rolar e sem cortar).
-  // Uma turma grande pode ocupar mais de uma coluna: testa algumas divisões e fica com a de letra maior.
-  function fitRoster() {
-    const box = stage.querySelector('#roster');
-    if (!box) return;
-    const cols = [...box.querySelectorAll('.roster-col')];
-    const names = [...box.querySelectorAll('.roster-names div')];
-    const fits = () => box.scrollHeight <= box.clientHeight + 1 && names.every((d) => d.scrollWidth <= d.clientWidth + 1);
-    const layout = (rows) => cols.forEach((c) => {
-      const k = Math.max(1, Math.ceil(c.dataset.n / rows));
-      c.style.flexGrow = k;
-      c.querySelector('.roster-names').style.columnCount = k;
-    });
-    const largest = (rows) => {
-      layout(rows);
-      let lo = 0.8, hi = 7; // em vh
-      for (let i = 0; i < 13; i++) {
-        const mid = (lo + hi) / 2;
-        box.style.fontSize = mid + 'vh';
-        if (fits()) lo = mid; else hi = mid;
-      }
-      return lo;
-    };
-    const most = Math.max(1, ...cols.map((c) => +c.dataset.n));
-    const tries = [...new Set([1, 2, 3, 4].map((k) => Math.ceil(most / k)))];
-    let best = tries[0], bestSize = 0;
-    for (const rows of tries) { const sz = largest(rows); if (sz > bestSize + 0.05) { best = rows; bestSize = sz; } }
-    layout(best);
-    box.style.fontSize = bestSize + 'vh';
+  function startRosterScroll() {
+    const track = stage.querySelector('#rosterTrack');
+    if (!track) return;
+    track.getAnimations().forEach((a) => a.cancel());
+    const h = track.firstElementChild.offsetHeight;
+    const speed = innerHeight * 0.06; // ~6% da altura da tela por segundo: dá para ler com calma
+    track.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${-h}px)` }], { duration: (h / speed) * 1000, iterations: Infinity, easing: 'linear' });
   }
 
   function renderCountdown(s) {
