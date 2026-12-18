@@ -1251,7 +1251,9 @@ function renderEditor() {
           <input type="text" id="mPhrase" value="${esc(it.phrase)}" placeholder="Ex.: Obrigado por tudo"></label>
       </div>
       <label class="chk" style="margin-top:8px"><input type="checkbox" id="mShowTitle" ${it.showTitle ? 'checked' : ''}> Escrever o nome do momento no telão (“${esc(it.name)}”)</label>
-      ${it.anim === 'retro' ? '<p class="hint" style="margin-top:6px">A retrospectiva mostra as fotos dos formandos (se houver) ou os nomes de todos subindo como créditos de filme, e termina na tela “Parabéns” com confete.</p>' : ''}
+      ${it.anim === 'retro' ? `<p class="hint" style="margin-top:6px">A retrospectiva mostra as fotos dos formandos (se houver) ou os nomes subindo como créditos de filme, separados por turma (na ordem das turmas, nomes em ordem alfabética), e termina na tela “Parabéns” com confete.</p>
+        <label class="chk" style="margin-top:6px"><input type="checkbox" id="mRetroAll" ${it.retroAll ? 'checked' : ''}> Incluir quem não vai participar da cerimônia
+          <span class="hint">(${D.items.filter((i) => i.absent).length} aluno(s) marcados “não vai participar”; sem marcar, eles não aparecem)</span></label>` : ''}
       <div class="photo-row" style="margin-top:12px">
         ${it.video ? `<video class="photo-thumb" src="${esc(videoUrl(it.video))}#t=1" muted preload="metadata"></video>` : '<div class="photo-thumb vid-empty">🎬</div>'}
         <div>
@@ -1338,6 +1340,7 @@ function renderEditor() {
     bindText('#mPhrase', it, 'phrase');
     $('#mAnim').addEventListener('change', (e) => { it.anim = e.target.value; save(); renderAll(); });
     $('#mShowTitle').addEventListener('change', (e) => { it.showTitle = e.target.checked; save(); });
+    if ($('#mRetroAll')) $('#mRetroAll').addEventListener('change', (e) => { it.retroAll = e.target.checked; save(); });
     $('#mVideo').addEventListener('click', async () => {
       const p = await ipcRenderer.invoke('pick-file', 'video');
       if (!p) return;
@@ -2552,6 +2555,14 @@ function slideUrls() {
       .map((f) => pathToFileURL(path.join(SLIDES_DIR, f)).href);
   } catch { return []; }
 }
+// Retrospectiva: separados por turma (na ordem das turmas) e, dentro de cada turma, em ordem alfabética.
+// Quem "não vai participar" só entra se o momento estiver marcado para incluir.
+function retroList(mom) {
+  const order = (i) => { const k = D.classes.findIndex((c) => c.id === i.classId); return k < 0 ? D.classes.length : k; };
+  return D.items.filter((i) => mom.retroAll || !i.absent)
+    .slice().sort((a, b) => order(a) - order(b) || a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
+}
+
 function pushProjector() {
   const mom = momentNow ? byId(momentNow) : null;
   const now = mom || byId(SH().nowId);
@@ -2599,7 +2610,7 @@ function pushProjector() {
       if (['polaroids', 'retro'].includes(mom.anim)) {
         const people = D.items.filter((i) => !i.absent);
         payload.pics = people.filter((i) => i.photo && onScreenOk(i)).map((i) => photoUrl(i.photo)).concat(payload.slides).slice(0, 40);
-        if (mom.anim === 'retro') payload.retro = people.map((i) => ({ name: i.name, cls: className(i), photo: onScreenOk(i) ? photoUrl(i.photo) : null }));
+        if (mom.anim === 'retro') payload.retro = retroList(mom).map((i) => ({ name: i.name, cls: className(i), photo: onScreenOk(i) ? photoUrl(i.photo) : null }));
       }
     }
   }
