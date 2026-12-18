@@ -163,7 +163,7 @@ COMO OS MOMENTOS APARECEM NO TELÃO
 - Dá para escrever uma frase curta (ex.: "Obrigado por tudo") e escolher outra animação no editor do momento.
 - Também dá para usar um VÍDEO próprio em cada momento, com o som do vídeo ou com a música do momento.
 - "Retrospectiva da turma" (vem desligada): mostra as fotos de todos, ou os nomes rolando como créditos de
-  filme, e termina com "Parabéns, Formandos!" e confete.
+  filme (separados por turma), e termina com "Parabéns, Formandos!" e confete.
 
 FOTOS E VÍDEOS DOS FORMANDOS (opcional)
 - No editor do aluno dá para colocar foto, vídeo curto e uma frase que aparece embaixo do nome.
@@ -183,6 +183,9 @@ TELÃO MAIS BONITO
 NA CERIMÔNIA: EXTRAS
 - "⏳ Telão: contagem": contagem regressiva no telão antes de começar (você escolhe os minutos e o texto).
 - "🎉 Telão: Parabéns!": tela final com confete.
+- "📜 Telão: Formandos": mostra no telão os nomes de todos os formandos de uma vez, uma coluna por turma,
+  em ordem alfabética (sem música; se quiser, ligue a "🎶 Ambiente"). Clique de novo para voltar à tela de espera.
+  Quem está marcado "não vai participar" não aparece; para incluir, marque a opção em Configurações → Telão.
 - "Abaixar para falar" (tecla M): abaixa a música enquanto alguém fala. Aperte de novo para voltar.
 - Passador de slides: ▶ chama o próximo, ◀ desfaz. Ligue em Configurações → Passador de slides.
 - Pausar (P) congela a música; o mesmo botão vira "▶ Continuar". Parar (Esc) termina a música;

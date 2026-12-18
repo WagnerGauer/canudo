@@ -2014,6 +2014,7 @@ async function playItem(it) {
   autoStopped = false;
   s.nowId = it.id;
   projectorFinale = false;
+  projectorRoster = false;
   countdownEnd = null;
   if (ducked) setDuck(false);
   if (!s.played.includes(it.id)) s.played.push(it.id);
@@ -2122,6 +2123,7 @@ async function playMoment(m) {
   momentNow = m.id;
   projectorIdle = false;
   projectorFinale = false;
+  projectorRoster = false;
   countdownEnd = null;
   if (ducked) setDuck(false);
   pushProjector();
@@ -2171,11 +2173,19 @@ $('#btnSkip').addEventListener('click', (e) => { e.currentTarget.blur(); moveNex
 $('#btnPause').addEventListener('click', (e) => { e.currentTarget.blur(); togglePause(); });
 $('#btnRepeat').addEventListener('click', (e) => { e.currentTarget.blur(); repeatCurrent(); });
 $('#btnStop').addEventListener('click', (e) => { e.currentTarget.blur(); stopShow(true); });
-$('#btnIdle').addEventListener('click', (e) => { e.currentTarget.blur(); projectorFinale = false; countdownEnd = null; projectorIdle = !projectorIdle; pushProjector(); renderShow(); });
+$('#btnIdle').addEventListener('click', (e) => { e.currentTarget.blur(); projectorFinale = false; projectorRoster = false; countdownEnd = null; projectorIdle = !projectorIdle; pushProjector(); renderShow(); });
 $('#btnAmbient').addEventListener('click', (e) => { e.currentTarget.blur(); askAmbient(); });
 $('#btnCountdown').addEventListener('click', (e) => { e.currentTarget.blur(); if (countdownEnd) { countdownEnd = null; pushProjector(); renderShow(); } else askCountdown(); });
 $('#btnDuck').addEventListener('click', (e) => { e.currentTarget.blur(); setDuck(!ducked); });
-$('#btnFinale').addEventListener('click', (e) => { e.currentTarget.blur(); projectorFinale = !projectorFinale; countdownEnd = null; pushProjector(); renderShow(); });
+$('#btnFinale').addEventListener('click', (e) => { e.currentTarget.blur(); projectorFinale = !projectorFinale; projectorRoster = false; countdownEnd = null; pushProjector(); renderShow(); });
+// "Telão: Formandos": só muda o telão (a música, se houver, continua); clicar de novo volta à tela de espera.
+$('#btnRoster').addEventListener('click', (e) => {
+  e.currentTarget.blur();
+  projectorRoster = !projectorRoster;
+  projectorFinale = false; countdownEnd = null;
+  if (!projectorRoster) projectorIdle = true;
+  pushProjector(); renderShow();
+});
 
 // ---------- música ambiente na cerimônia ----------
 const fmtDur = (s) => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h}h${String(m).padStart(2, '0')}` : (m < 10 ? `${m}:${String(s % 60).padStart(2, '0')}` : `${m} min`); };
@@ -2285,6 +2295,7 @@ function askCountdown() {
     save();
     countdownEnd = Date.now() + min * 60000;
     projectorFinale = false;
+    projectorRoster = false;
     projectorIdle = true;
     closeModal();
     pushProjector();
@@ -2457,8 +2468,9 @@ function renderShow() {
   $('#btnGo').disabled = !next;
   $('#goText').textContent = phase === 'diploma' ? 'CHAMAR PARA O DIPLOMA' : 'CHAMAR PRÓXIMO';
   $('#btnPause').textContent = live && st.paused ? '▶ Continuar' : '⏯ Pausar';
-  $('#btnIdle').classList.toggle('on', projectorIdle && !projectorFinale && !countdownEnd);
+  $('#btnIdle').classList.toggle('on', projectorIdle && !projectorFinale && !projectorRoster && !countdownEnd);
   $('#btnFinale').classList.toggle('on', projectorFinale);
+  $('#btnRoster').classList.toggle('on', projectorRoster);
   $('#btnCountdown').classList.toggle('on', !!countdownEnd);
   $('#btnCountdown').textContent = countdownEnd ? '⏳ ' + fmtClock(countdownEnd - Date.now()) + ' · parar' : '⏳ Telão: contagem';
   $('#btnDuck').classList.toggle('on', ducked);
@@ -2536,6 +2548,7 @@ function updateShowClock() {
 // Telão
 // ====================================================================
 let projectorFinale = false; // tela "Parabéns, formandos!" com confete
+let projectorRoster = false; // tela "Formandos": todos os nomes, por turma
 let countdownEnd = null; // contagem regressiva no telão (hora em ms)
 let ducked = false; // "Abaixar para falar"
 const ANIMS = [
@@ -2563,6 +2576,18 @@ function retroList(mom) {
     .slice().sort((a, b) => order(a) - order(b) || a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
 }
 
+// Tela "Formandos": uma coluna por turma (na ordem das turmas), nomes em ordem alfabética.
+// Quem "não vai participar" só aparece se a opção estiver marcada nas Configurações.
+function rosterGroups() {
+  const groups = [];
+  for (const i of retroList({ retroAll: !!D.settings.rosterAll })) {
+    const cls = className(i);
+    const g = groups[groups.length - 1];
+    if (g && g.cls === cls) g.names.push(i.name); else groups.push({ cls, names: [i.name] });
+  }
+  return groups;
+}
+
 function pushProjector() {
   const mom = momentNow ? byId(momentNow) : null;
   const now = mom || byId(SH().nowId);
@@ -2580,7 +2605,9 @@ function pushProjector() {
   const y = (String(D.event.title).match(/\d{4}/) || [])[0];
   payload.finaleText = 'Formandos' + (y ? ' ' + y : '') + '!';
   payload.paused = (() => { const es = Engine.state(); return !!(es.active && es.paused && es.source === 'show'); })();
-  if (projectorFinale) {
+  if (projectorRoster) {
+    Object.assign(payload, { mode: 'roster', credit: '', roster: rosterGroups(), rosterTitle: payload.finaleText.replace(/!$/, '') });
+  } else if (projectorFinale) {
     Object.assign(payload, { mode: 'finale', credit: '' });
   } else if (countdownEnd && !(now && !projectorIdle)) {
     Object.assign(payload, { mode: 'countdown', endsAt: countdownEnd, countdownText: st.countdownText || '' });
@@ -2689,6 +2716,8 @@ async function renderSettings() {
         <button class="btn small" id="sSlidesAdd">Escolher fotos…</button>
         ${slideUrls().length ? '<button class="btn small danger" id="sSlidesDel">Remover as fotos</button>' : ''}
       </div>
+      <label class="chk" style="margin-top:10px"><input type="checkbox" id="sRosterAll" ${s.rosterAll ? 'checked' : ''}> Na tela “📜 Telão: Formandos”, incluir quem não vai participar da cerimônia
+        <span class="hint">(${D.items.filter((i) => i.absent).length} aluno(s); sem marcar, eles não aparecem)</span></label>
       <label class="chk" style="margin-top:10px"><input type="checkbox" id="sCredit" ${s.showCredit ? 'checked' : ''}> Mostrar “${esc(CREDIT)}” pequeno no canto da tela de espera</label>
       <p style="margin-top:14px"><b>Fotos e vídeos dos formandos</b> (opcional): ${D.items.filter((i) => i.photo).length} com foto, ${D.items.filter((i) => i.video).length} com vídeo${D.items.some((i) => i.hideOnScreen) ? `, ${D.items.filter((i) => i.hideOnScreen).length} sem autorização para o telão` : ''}.</p>
       <div class="photo-modes">
@@ -2808,6 +2837,7 @@ async function renderSettings() {
     $('#sThAc').addEventListener('input', (e) => { s.themeAccent = e.target.value; save(); pushProjector(); });
   }
   $('#sCredit').addEventListener('change', (e) => { s.showCredit = e.target.checked; save(); pushProjector(); });
+  $('#sRosterAll').addEventListener('change', (e) => { s.rosterAll = e.target.checked; save(); pushProjector(); });
   $('#sBulk').addEventListener('click', () => bulkMedia());
   $$('input[name=sPhotosMode]').forEach((r) => r.addEventListener('change', () => { s.photosMode = r.value; save(); pushProjector(); opMediaReset(); renderSettings(); }));
   $('#sClicker').addEventListener('change', (e) => { s.clicker = e.target.checked; save(); });
@@ -3774,7 +3804,7 @@ function resetAll() {
     s.nextId = i >= 0 ? D.items[i].id : null;
   }
   D.show.phase = 'entrada';
-  momentNow = null; countdownEnd = null; projectorFinale = false; projectorIdle = true;
+  momentNow = null; countdownEnd = null; projectorFinale = false; projectorRoster = false; projectorIdle = true;
   if (ducked) setDuck(false);
   save(); preloadNext(); pushProjector(); renderAll();
 }
@@ -3989,6 +4019,7 @@ window.addEventListener('resize', () => drawWave());
 // Inicialização
 // ====================================================================
 function renderAll() {
+  if (projectorRoster) pushProjector(); // a tela "Formandos" acompanha faltas e nomes
   renderMomentList();
   renderAmbEntry();
   renderTop();
