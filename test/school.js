@@ -155,6 +155,25 @@ const countUnder = (dir) => +execSync(`powershell -NoProfile -Command "(Get-Proc
     check('…e esconde "Trazer as músicas" (nunca mistura)', await e.ev(`document.getElementById('btnMerge').classList.contains('hidden') && !document.getElementById('btnProgram').classList.contains('hidden')`));
     await e.shot('s4-outra-escola.png');
     e.ws.close(); killUnder(path.join(USB2, 'Formatura Carlos Fries'));
+    // ---- 5. programa baixado da internet (sem pasta "dados"): também pergunta o nome da escola ----
+    const DL = path.join(OUT, 'baixado', 'Canudo');
+    fs.cpSync(DIST, DL, { recursive: true });
+    const boot = async (port) => {
+      spawn(path.join(DL, 'Canudo.exe'), [`--remote-debugging-port=${port}`], { env, stdio: 'ignore' });
+      const x = await connect(port);
+      for (let i = 0; i < 120; i++) { try { if (await x.ev(`document.readyState === 'complete' && !!(window.__app && __app.D)`)) break; } catch {} await sleep(250); }
+      await sleep(1500); // as boas-vindas abrem 0,6 s depois
+      return x;
+    };
+    const f1 = await boot(9415);
+    check('baixado: boas-vindas pedem o nome da escola', await f1.ev(`!!document.getElementById('wSchool')`));
+    check('baixado: sem alunos e sem o nome de outra escola', await f1.ev(`__app.D.items.length === 0 && __app.D.event.subtitle === '' && !document.title.includes('Carlos Fries')`), await f1.ev(`document.title`));
+    await f1.shot('s5-baixado.png');
+    await f1.ev(`document.getElementById('wSchool').value = 'EEB Baixada'; document.getElementById('wGo').click(); 1`);
+    await sleep(800); f1.ws.close(); killUnder(DL); await sleep(1200);
+    const f2 = await boot(9416);
+    check('baixado, reabrir: escola salva e não pergunta de novo', await f2.ev(`__app.D.event.subtitle === 'EEB Baixada' && !document.getElementById('wSchool')`));
+    f2.ws.close(); killUnder(DL);
     check('sem erros de JavaScript', errors.length === 0, errors.join(' | '));
   } catch (err) {
     res.push('ERROR ' + (err.stack || err));

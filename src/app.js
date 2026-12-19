@@ -158,7 +158,7 @@ function defaultData() {
   const items = [];
   return {
     version: 2,
-    event: { title: 'Formatura ' + new Date().getFullYear(), subtitle: 'EEB Carlos Fries', logo: null },
+    event: { title: 'Formatura ' + new Date().getFullYear(), subtitle: '', logo: null },
     settings: { fadeIn: 0.4, fadeOut: 1.5, normalize: true, master: 0.9, maxSeconds: 0, rehearsalSeconds: 6, sinkId: '',
       theme: 'noite', themeBg: '#1d2a55', themeAccent: '#f2c46a', showCredit: true, previewHidden: false,
       countdownMin: 10, countdownText: 'A cerimônia começa em', clicker: false, duckLevel: 0.2, photosMode: 'both' },
@@ -174,7 +174,8 @@ function defaultData() {
 // ====================================================================
 let loadWarning = null;
 function loadData() {
-  if (!fs.existsSync(DATA_FILE)) return normalizeData(defaultData());
+  // primeira vez (programa baixado, sem dados): as boas-vindas perguntam o nome da escola
+  if (!fs.existsSync(DATA_FILE)) return Object.assign(normalizeData(defaultData()), { newSchool: true });
   try {
     return normalizeData(JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')));
   } catch (e) {

@@ -99,7 +99,7 @@ async function makeFlash(app) {
     const newSong = path.join(S, 'musica-nova-teste.wav'); wav(newSong, 4, 440);
     const names = await app.ev(`(async () => {
       const D = __app.D, it = D.items;
-      const absent = it[5]; absent.absent = true;
+      const absent = it.slice(5, 10).find((x) => !x.absent); absent.absent = true;
       const removed = it.splice(10, 1)[0];
       const swap = it[3]; [swap.songs.entrada, swap.songs.diploma] = [swap.songs.diploma, swap.songs.entrada];
       const moved = it.splice(0, 1)[0]; it.splice(2, 0, moved);

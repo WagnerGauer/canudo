@@ -1,7 +1,7 @@
 {
   "name": "canudo",
   "productName": "Canudo",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Canudo – música e telão para formaturas: a música de cada formando começa no momento certo, com telão, momentos da turma e música ambiente. Funciona sem internet no Windows.",
   "main": "main.js",
   "private": true,
