@@ -47,13 +47,38 @@ const countUnder = (dir) => +execSync(`powershell -NoProfile -Command "(Get-Proc
     await sleep(2000);
     await a.ev(`closeModal(); setTab('settings'); 1`); await sleep(300);
     check('botão "Criar pendrive para outra escola"', await a.ev(`!!document.getElementById('sSchoolFlash')`));
+    // pastas "Canudo" que já existem e não podem ser apagadas
+    const snap = (dir) => fs.readdirSync(dir, { recursive: true }).map(String).sort().map((r) => {
+      const p = path.join(dir, r); return r + ':' + (fs.statSync(p).isFile() ? fs.readFileSync(p).toString('base64') : 'dir'); }).join('|');
+    const list = (o) => JSON.stringify(Object.assign({ version: 2, event: {}, classes: [], items: [] }, o));
+    const OCCUPIED = {
+      'com alunos': { 'pendrive.txt': 'x', 'dados/formatura.json': list({ items: [{ id: 'a', name: 'Aluno Teste' }] }), 'dados/musicas/a.mp3': 'som' },
+      'já configurada, sem alunos': { 'pendrive.txt': 'x', 'dados/formatura.json': list({}) },
+      'instalada (sem pendrive.txt)': { 'dados/formatura.json': list({ newSchool: true }) },
+      'limpa, mas com músicas': { 'pendrive.txt': 'x', 'dados/formatura.json': list({ newSchool: true }), 'dados/musicas/a.mp3': 'som' },
+      'lista ilegível': { 'pendrive.txt': 'x', 'dados/formatura.json': '{quebrado' },
+      'outra coisa': { 'foto.txt': 'x' },
+    };
     await a.ev(`(() => { const { ipcRenderer } = require('electron'); const inv = ipcRenderer.invoke.bind(ipcRenderer);
-      ipcRenderer.invoke = (ch, ...x) => ch === 'pick-folder' ? Promise.resolve(${JSON.stringify(USB)}) : inv(ch, ...x);
-      document.getElementById('sSchoolFlash').click(); return 1; })()`);
-    await sleep(300);
-    await a.ev(`document.getElementById('mSchOk').click(); 1`);
-    let ok = false;
-    for (let i = 0; i < 240 && !ok; i++) { await sleep(500); ok = /pronto/.test(await a.ev(`document.getElementById('modalBox').innerText`)); }
+      ipcRenderer.invoke = (ch, ...x) => ch === 'pick-folder' ? Promise.resolve(window.__pick) : inv(ch, ...x);
+      return 1; })()`);
+    const make = async (dir) => {
+      await a.ev(`window.__pick = ${JSON.stringify(dir)}; closeModal(); document.getElementById('sSchoolFlash').click(); document.getElementById('mSchOk').click(); 1`);
+      let t = '';
+      for (let i = 0; i < 600 && !/pronto|Não foi possível/.test(t); i++) { await sleep(200); t = await a.ev(`document.getElementById('modalBox').innerText`); }
+      return t;
+    };
+    let n = 0;
+    for (const [what, files] of Object.entries(OCCUPIED)) {
+      const drv = path.join(OUT, 'ocupado' + (++n));
+      for (const [f, c] of Object.entries(files)) { const p = path.join(drv, 'Canudo', f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, c); }
+      const before = snap(drv);
+      const t = await make(drv);
+      check(`pasta Canudo ${what}: recusa e não muda nada`, /Nada foi apagado/.test(t) && snap(drv) === before, t.replace(/\s+/g, ' ').slice(0, 60));
+      if (n === 1) await a.shot('s0-recusa.png');
+    }
+    let ok = /pronto/.test(await make(USB));
+    check('cópia limpa sem uso: pode ser refeita por cima', /pronto/.test(await make(USB)));
     check('pendrive para outra escola criado', ok, await a.ev(`document.getElementById('modalBox').innerText.split('\\n')[0]`));
     a.ws.close(); p1.kill(); await sleep(1500);
     const top = fs.readdirSync(USB).sort();

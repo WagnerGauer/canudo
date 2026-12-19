@@ -214,6 +214,7 @@ MÚSICA AMBIENTE (ESPERA, INTERVALO, SAÍDA)
 OUTRA ESCOLA QUER USAR?
 - Configurações → "🏫 Criar pendrive para outra escola": faz uma cópia limpa, sem alunos nem músicas.
   Na primeira vez que abrir, o programa pergunta o nome da escola, o título e as cores.
+  Se já houver uma pasta "Canudo" em uso no lugar escolhido, o programa avisa e não apaga nada.
 
 TAMANHOS DA TELA
 - As linhas entre as partes da tela podem ser arrastadas: lista de alunos × editor, controles × lista da

@@ -690,6 +690,18 @@ ipcMain.handle('pick-files', async (e, kind) => {
 });
 
 // ---------- pendrive para OUTRA escola: só o programa, sem alunos nem músicas ----------
+// Só uma cópia limpa que ninguém usou ainda pode ser substituída. Qualquer outra pasta "Canudo"
+// (com alunos, músicas, já configurada, ou que não dá para ler) nunca é apagada.
+function isUnusedSchoolCopy(dir) {
+  if (!ofs.existsSync(path.join(dir, MARKER))) return false;
+  const data = path.join(dir, 'dados');
+  try {
+    const d = JSON.parse(ofs.readFileSync(path.join(data, 'formatura.json'), 'utf8'));
+    if (!d || d.newSchool !== true || !Array.isArray(d.items) || d.items.length) return false;
+    return ofs.readdirSync(data).every((n) => n === 'formatura.json');
+  } catch { return false; }
+}
+
 ipcMain.handle('make-school-flash', async (e, parent) => {
   const send = (p) => { if (!e.sender.isDestroyed()) e.sender.send('copy-progress', p); };
   if (!app.isPackaged) return { ok: false, error: 'Isso só funciona no programa instalado (o .exe).' };
@@ -697,6 +709,9 @@ ipcMain.handle('make-school-flash', async (e, parent) => {
   const tmp = target + ' (copiando)';
   try {
     if (path.resolve(programDir()).toLowerCase() === path.resolve(target).toLowerCase()) return { ok: false, error: 'Escolha outro pendrive.' };
+    if (ofs.existsSync(target) && !isUnusedSchoolCopy(target)) {
+      return { ok: false, error: `Já existe uma pasta "${SCHOOL_FOLDER}" nesse lugar, e ela pode ter alunos e músicas. Nada foi apagado. Escolha outro pendrive ou outra pasta, ou mude o nome da pasta que já existe: ${target}` };
+    }
     const prog = (await listTree(programDir(), ['dados', MARKER])).map((f) => Object.assign(f, {
       to: path.join(tmp, f.rel),
     }));
