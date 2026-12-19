@@ -44,7 +44,7 @@ const countUnder = (dir) => +execSync(`powershell -NoProfile -Command "(Get-Proc
     // ---- 1. criar o pendrive para outra escola ----
     const p1 = spawn(path.join(PC1, 'Canudo.exe'), ['--remote-debugging-port=9410'], { env, stdio: 'ignore' });
     const a = await connect(9410);
-    await sleep(2000);
+    for (let i = 0; i < 240; i++) { try { if (await a.ev(`document.readyState === 'complete' && typeof closeModal === 'function' && !!(window.__app && __app.D)`)) break; } catch {} await sleep(250); }
     await a.ev(`closeModal(); setTab('settings'); 1`); await sleep(300);
     check('botão "Criar pendrive para outra escola"', await a.ev(`!!document.getElementById('sSchoolFlash')`));
     // pastas "Canudo" que já existem e não podem ser apagadas

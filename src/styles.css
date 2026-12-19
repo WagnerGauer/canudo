@@ -234,7 +234,7 @@ body.phase-diploma .lock-where b { color: var(--violet); }
 .modal-box.wide { width: 640px; }
 .copy-bar { height: 14px; background: var(--panel2); border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
 .copy-bar div { height: 100%; width: 0; background: var(--gold); transition: width .15s; }
-.err-txt { color: #ff8a8a; }
+.err-txt { color: #ff8a8a; overflow-wrap: anywhere; }
 .wiz-dots { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
 .wiz-dot { font-size: 12px; padding: 4px 10px; border-radius: 99px; background: var(--panel2); color: var(--muted); border: 1px solid var(--line); }
 .wiz-dot.on { background: var(--gold); color: #1a1405; font-weight: 800; border-color: var(--gold); }
